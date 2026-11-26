@@ -3,6 +3,7 @@
 :root {
   --font-head: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', serif;
   --font-body: var(--font-head);
+  --font-latin-punct: 'A2M Latin Punct Serif'; /* English excerpts in the X version (long-x.css) */
   --bg: #fbfaf7;
   --ink: #1f1e1b;
   --muted: #7a766d;

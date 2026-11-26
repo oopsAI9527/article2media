@@ -36,21 +36,21 @@ const EN = {
   january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
 };
 
+const SCALE = { 万: 1e4, 千: 1e3, 亿: 1e8, k: 1e3, m: 1e6, b: 1e9, thousand: 1e3, million: 1e6, billion: 1e9 };
+
 /** Every number the article states, as normalized strings ("2000", "1.5", "35", "12000"). */
 export function sourceNumbers(text) {
   const set = new Set();
   const add = (n) => { if (Number.isFinite(n)) { set.add(String(n)); set.add(String(+n.toFixed(2))); } };
   const body = text.replace(/\(https?:[^)]*\)/g, ' '); // link targets carry ids, not facts
-  for (const m of body.matchAll(/(\d[\d,，]*(?:\.\d+)?)\s*(万|千|k|K|亿|M|B)?/g)) {
+  // "5 million", "$10m", "300k", "2B": a letter suffix counts only when no other letter follows ("5 minutes" is 5).
+  for (const m of body.matchAll(/(\d[\d,，]*(?:\.\d+)?)\s*(万|千|亿|million\b|billion\b|thousand\b|[kmb](?![a-z]))?/gi)) {
     const raw = m[1].replace(/[,，]/g, '');
     set.add(raw);
     const n = Number(raw);
     add(n);
-    if (m[2] === '万') add(n * 10000);
-    if (m[2] === '千' || m[2] === 'k' || m[2] === 'K') add(n * 1000);
-    if (m[2] === '亿') add(n * 1e8);
-    if (m[2] === 'M') add(n * 1e6);
-    if (m[2] === 'B') add(n * 1e9);
+    const mult = SCALE[(m[2] || '').toLowerCase()];
+    if (mult) add(n * mult);
   }
   // Each run of digits on its own too: "10.12" is a date (October 12), "11:30" a time.
   for (const m of body.matchAll(/\d+/g)) add(Number(m[0]));
@@ -155,7 +155,8 @@ const bigrams = (t) => { const c = (t.match(/[一-鿿]/g) || []).join(''); const
 // Common English words left untranslated in a Chinese rewrite read as translationese ("transcript", "playbook").
 const KEEP_EN = new Set('agent agents ai api app apps token tokens prompt prompts skill skills wiki bot bots pr prs ci cd ui ux ip mcp sdk cli gpu llm json html css'.split(' '));
 export function stray(c, text) {
-  const all = [...texts(c)].map(([w, s]) => (/^(source|footnote)/.test(w) ? '' : plain(s))).join(' ');
+  // An X draft's excerpts and code are the article's own words (checked verbatim): an English article's are English.
+  const all = [...texts(c)].map(([w, s]) => (/^(source|footnote)|^x\.blocks\[\d+\]\.(quote|code)\b/.test(w) ? '' : plain(s))).join(' ');
   if (cjkShare(all) < 0.5) return [];
   // Links, image addresses and code blocks are Latin whatever the article's language: measure the prose only.
   const zhSource = cjkShare(text.replace(/```[\s\S]*?```|!\[[^\]]*\]\([^)]*\)|https?:\/\/\S+/g, ' ')) >= 0.5;
@@ -226,7 +227,7 @@ export function sourceChecks(c, text, { brand = {}, xOnly = false } = {}) {
 
 // ---------- X version: original excerpts are the article's own words ----------
 // A block marked 原文 may cut (whole sentences, or inside one with "……"), never change a character. Compared without
-// whitespace and Markdown markup, so line breaks, list markers and bold in article.md don't matter.
+// whitespace and Markdown markup, so line breaks, list markers, bold and italics in article.md don't matter.
 const ELLIPSIS = /……|…|\.\.\./;
 export const verbatimKey = (s) => String(s ?? '')
   .replace(/^---\n[\s\S]*?\n---\n/, '')
@@ -234,7 +235,7 @@ export const verbatimKey = (s) => String(s ?? '')
   .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, '')
-  .replace(/\*\*|__|`/g, '')
+  .replace(/\*+|__|`/g, '') // bold and italic markers ("*their one thing*")
   .replace(/\s+/g, '');
 
 /** Where a quote stops matching the article: the longest prefix found, and the text after it. */

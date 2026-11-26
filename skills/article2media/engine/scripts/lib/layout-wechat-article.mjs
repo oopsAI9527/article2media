@@ -19,9 +19,30 @@ function codeHtml(text) {
     .join('<br>');
 }
 
+/** Hanging-indent width per list item: the 21.6 px marker column holds "9." but not "10.", so an ordered list
+ *  whose longest marker has 3+ characters gets a wider column for all of its items (their text stays aligned). */
+export function listIndents(blocks) {
+  const indent = new Map();
+  let group = [];
+  const flush = () => {
+    const longest = Math.max(0, ...group.filter((b) => b.ordered).map((b) => String(b.marker || '').length));
+    const px = longest >= 3 ? longest * 14 : 0;
+    if (px) for (const b of group) indent.set(b, px);
+    group = [];
+  };
+  for (const b of blocks) {
+    if (b.kind !== 'li') { flush(); continue; }
+    group.push(b);
+    if (b.last) flush();
+  }
+  flush();
+  return indent;
+}
+
 /** Article blocks → paste-friendly markup (no ul/li, no grid; text blocks carry data-source-block). */
 export function articleBodyHtml(blocks, { images = {} } = {}) {
   let out = '';
+  const indents = listIndents(blocks);
   const firstP = blocks.findIndex((b) => b.kind === 'p');
   const firstHeading = blocks.findIndex((b) => /^h[1-4]$/.test(b.kind) && !b.isTitle);
   for (let k = 0; k < blocks.length; k++) {
@@ -39,8 +60,11 @@ export function articleBodyHtml(blocks, { images = {} } = {}) {
       }
       case 'quote': out += `<section class="wx-quote" ${attr}>${brs(b.html)}</section>`; break;
       case 'li': {
-        const marker = b.ordered ? `<span class="wx-num" data-deco>${esc(b.marker || '•')}</span>` : `<span class="wx-dot" data-deco>●</span>`;
-        out += `<p class="wx-li${b.last ? ' wx-list-end' : ''}">${marker}<span ${attr}>${brs(b.html)}</span></p>`;
+        const px = indents.get(b);
+        const markerStyle = px ? ` style="width: ${px}px"` : '';
+        const marker = b.ordered ? `<span class="wx-num"${markerStyle} data-deco>${esc(b.marker || '•')}</span>` : `<span class="wx-dot"${markerStyle} data-deco>●</span>`;
+        const liStyle = px ? ` style="padding-left: ${px}px; text-indent: -${px}px"` : '';
+        out += `<p class="wx-li${b.last ? ' wx-list-end' : ''}"${liStyle}>${marker}<span ${attr}>${brs(b.html)}</span></p>`;
         break;
       }
       case 'code': out += `<section class="wx-code" ${attr}>${codeHtml(b.text)}</section>`; break;

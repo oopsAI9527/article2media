@@ -13,6 +13,9 @@
 .xt-sec { padding-top: 20px; }
 .xt-sec + .xt-sec { margin-top: 6px; padding-top: 22px; border-top: 1px solid var(--rule); }
 .xt-sec > :last-child { margin-bottom: 0; }
+/* A note's card shadow (brutal: 4 px hard) must clear the next section's rule, or a strip cut there takes a
+   sliver of the shadow along with the rule. */
+.xt-sec > .xt-note:last-child { margin-bottom: 10px; }
 .xt-h {
   font-family: var(--font-head); font-weight: var(--w-h2, 900); font-size: calc(var(--fs-h2, 34px) * .72);
   line-height: 1.38; color: var(--title-ink, var(--ink)); margin: 0 0 12px;
@@ -23,6 +26,12 @@
 .xt-quote { margin: 0 0 16px; padding-left: 14px; border-left: 3px solid var(--accent-1); }
 .xt-quote p { margin: 0; }
 .xt-quote p + p { margin-top: 6px; }
+/* An English excerpt (lang="en", set by buildX) in a CJK body font: the CJK font draws ‘ ’ “ ” full-width
+   ("else’ s"). Those come from a system Latin font instead — local only, nothing is downloaded; a serif-bodied
+   theme sets --font-latin-punct to the serif face. */
+@font-face { font-family: 'A2M Latin Punct'; src: local('Helvetica Neue'), local('HelveticaNeue'), local('Helvetica'), local('Arial'), local('Liberation Sans'), local('DejaVu Sans'); unicode-range: U+2018-201F; }
+@font-face { font-family: 'A2M Latin Punct Serif'; src: local('Georgia'), local('Times New Roman'), local('Liberation Serif'), local('DejaVu Serif'); unicode-range: U+2018-201F; }
+.xt-quote p:lang(en) { font-family: var(--font-latin-punct, 'A2M Latin Punct'), var(--font-body); }
 .xt-who { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .04em; line-height: 1.5; margin-bottom: 4px; }
 /* A second excerpt from the same speaker: what lies between was cut. */
 .xt-quote.cont { margin-top: -6px; }
@@ -76,5 +85,10 @@ ul.xt-list li::before { content: ""; position: absolute; left: 2px; top: .78em; 
 
 /* ---------- A figure (rare) ---------- */
 .xt-fig { margin: 4px 0 16px; }
+/* A picture (screenshot, diagram, photo) keeps its own shape at full column width: squeezed into the
+   chart frame, a tall diagram or a busy screenshot becomes unreadable on a phone. */
+.xt .fig-canvas:has(.fx-image) { height: auto; zoom: 1; }
+.xt .fx-image .fx-body { display: block; }
+.xt .fx-image .im { height: auto; }
 
 .xt .pg-foot { margin-top: 18px; border-top: 1px solid var(--rule); }

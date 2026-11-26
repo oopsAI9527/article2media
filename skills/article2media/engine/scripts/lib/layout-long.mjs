@@ -227,7 +227,7 @@ function xBlock(b, i, prev, ctx) {
     const who = b.who ? String(b.who) : '';
     const cont = prev && xBlockType(prev)[0] === 'quote' && String(prev.who || '') === who;
     const label = cont ? '' : `<div class="xt-who">${esc(XL.quote)}${who ? ` · ${md(who)}` : ''}</div>`;
-    return `<blockquote class="xt-quote${cont ? ' cont' : ''}">${label}${quoteParas(b.quote).map((t) => `<p data-qa-text>${md(t)}</p>`).join('')}</blockquote>`;
+    return `<blockquote class="xt-quote${cont ? ' cont' : ''}">${label}${quoteParas(b.quote).map((t) => `<p data-qa-text${/[㐀-鿿豈-﫿]/.test(t) ? '' : ' lang="en"'}>${md(t)}</p>`).join('')}</blockquote>`;
   }
   if (type === 'note') return `<p class="xt-note"><span class="xt-chip">${md(b.label || XL.note)}</span><span data-qa-text>${md(b.note)}</span></p>`;
   if (type === 'text') return (Array.isArray(b.text) ? b.text : [b.text]).map((t) => `<p class="xt-text" data-qa-text>${md(t)}</p>`).join('');

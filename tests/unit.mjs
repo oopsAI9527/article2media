@@ -31,6 +31,23 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     !issues.length && blocks.filter((b) => b.kind === 'td').length === 2, JSON.stringify(issues));
 }
 
+// ---------- 公众号 lists: marker column fits "10." ----------
+{
+  const { loadArticle } = await import(pathToFileURL(path.join(LIB, 'layout-full.mjs')).href);
+  const { listIndents, articleBodyHtml } = await import(pathToFileURL(path.join(LIB, 'layout-wechat-article.mjs')).href);
+  const file = path.join(TMP, 'lists.md');
+  const ten = Array.from({ length: 10 }, (_, i) => `${i + 1}. 第 ${i + 1} 条`).join('\n');
+  fs.writeFileSync(file, `# 列表\n\n${ten}\n\n段落隔开。\n\n1. 短的\n2. 列表\n\n- 无序\n`);
+  const { blocks } = loadArticle(file);
+  const lis = blocks.filter((b) => b.kind === 'li');
+  const ind = listIndents(blocks);
+  const widths = lis.map((b) => ind.get(b) || 0);
+  check('公众号列表：有「10.」的有序列表整组加宽编号栏，1–9 条的和无序列表不变',
+    eq(widths, [...Array(10).fill(42), 0, 0, 0]), JSON.stringify(widths));
+  const html = articleBodyHtml(blocks);
+  check('公众号列表：加宽的列表把缩进和编号宽度写进 style', /padding-left: 42px; text-indent: -42px">.*?width: 42px[^>]*>10\./.test(html), html.slice(0, 400));
+}
+
 // ---------- rewrite vs article: English words ----------
 {
   const { stray } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);
@@ -38,6 +55,26 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const article = `# 教程\n\n子 Agent 跑完任务之后，默认进入 idle 常驻待命状态，而不是直接销毁；改文件之前，建议先开一个独立的 worktree 让它在里面慢慢折腾，主工作区保持干净。\n\n${links}\n\n\`\`\`\ncurl -fsSL https://example.com/install.sh | bash\n\`\`\`\n`;
   const content = { pages: [{ part: '用法', sections: [{ heading: '待命', paragraphs: ['跑完进入 idle 状态，主工作区不受影响，可以开 worktree。'] }] }] };
   check('中文原文里链接和代码再多：作者自己用的英文词（idle、worktree）不算夹杂', eq(stray(content, article), []), JSON.stringify(stray(content, article)));
+  // An English article: the X draft quotes it word for word, the rest is Chinese.
+  const en = '# Note\n\nHow humanity acts over the next year will have great consequence on what future world we live in.\n';
+  const quote = 'How humanity acts over the next year will have great consequence on what future world we live in.';
+  const zh = '他说，人类接下来一年怎么做，会决定我们活在什么样的未来。这是全文的核心判断，后面的推理都从这里出发。';
+  const xq = { x: { kind: 'report', blocks: [{ quote, who: 'A' }, { text: zh }, { code: quote }] } };
+  check('英文原文的 X 稿：标「原文」的英文节选和代码不算夹杂英文', eq(stray(xq, en), []), JSON.stringify(stray(xq, en)));
+  const xt = { x: { kind: 'report', blocks: [{ quote, who: 'A' }, { text: `${zh}（next year will have great consequence）` }] } };
+  check('英文原文的 X 稿：同样的英文写进正文（text）照样提示', stray(xt, en).length >= 3, JSON.stringify(stray(xt, en)));
+}
+
+// ---------- rewrite vs article: English number words, italics in excerpts ----------
+{
+  const { unsourcedNumbers, verbatimKey } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);
+  const en = '# Note\n\nClosing in on 5 million followers, $10m from the brand, 260 million views, that’s $3.9 million. Homo sapiens are 300k years old. It took 5 minutes.\n';
+  const said = (s) => unsourcedNumbers({ pages: [{ sections: [{ paragraphs: [s] }] }] }, en).map((x) => x.value);
+  check('英文的 million / m / k 换算成万、亿：500 万、1000 万、2.6 亿、390 万、30 万都算原文的数字',
+    eq(said('粉丝接近 500 万，收入约 1000 万美元，2.6 亿次浏览，390 万美元，智人 30 万年。'), []), JSON.stringify(said('粉丝接近 500 万，收入约 1000 万美元，2.6 亿次浏览，390 万美元，智人 30 万年。')));
+  const mins = unsourcedNumbers({ pages: [{ sections: [{ paragraphs: ['只花了 500 万分钟。'] }] }] }, '# Note\n\nIt took 5 minutes.\n').map((x) => x.value);
+  check('「5 minutes」里的 m 不是百万：500 万照样提示', eq(mins, ['500 万']), JSON.stringify(mins));
+  check('原文节选：原文里的斜体 *…* 不影响逐字核对', verbatimKey('everyone building *their one thing* and trading') === verbatimKey('everyone building their one thing and trading'));
 }
 
 // ---------- X strips: where to cut, how to group ----------
