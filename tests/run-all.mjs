@@ -37,6 +37,9 @@ const check = (name, ok, detail = '') => {
   if (!ok) failed++;
 };
 
+const notesTest = exec(path.join(ROOT, 'tests', 'handwritten-notes.mjs'), []);
+check('手写图解笔记：五种版式、字体、摘录和重渲', notesTest.code === 0, notesTest.out);
+
 // ---------- 0. Skills: every capability is its own skill, all on one version, all reaching the shared engine ----------
 console.log('== Skills');
 {

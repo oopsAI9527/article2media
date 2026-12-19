@@ -260,6 +260,20 @@ async function newPage(cdp) {
       const r = await s('Page.captureScreenshot', params);
       return Buffer.from(r.data, 'base64');
     },
+    // Ask the rasterizer which faces painted these glyphs; computed CSS only gives the requested family.
+    async usedFonts(selectors) {
+      await s('DOM.enable');
+      await s('CSS.enable');
+      const { root } = await s('DOM.getDocument');
+      const used = {};
+      for (const [label, selector] of Object.entries(selectors)) {
+        const { nodeId } = await s('DOM.querySelector', { nodeId: root.nodeId, selector });
+        if (!nodeId) continue;
+        const { fonts } = await s('CSS.getPlatformFontsForNode', { nodeId });
+        used[label] = fonts.sort((a, b) => b.glyphCount - a.glyphCount);
+      }
+      return used;
+    },
     /** Raw DevTools call in this page's session (e.g. CSS.getPlatformFontsForNode). */
     send: (method, params) => s(method, params),
     close: () => cdp.send('Target.closeTarget', { targetId }).catch(() => {}),

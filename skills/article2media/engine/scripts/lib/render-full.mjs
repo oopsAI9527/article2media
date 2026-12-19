@@ -50,14 +50,8 @@ export async function renderFullText(input, { opt, THEMES_DIR, readCss }) {
     if (contrast !== null && contrast < 4.5) issues.push({ level: 'error', where: '对比度', msg: `正文和底色对比度只有 ${contrast}:1（至少 4.5:1）` });
 
     // 2) Fonts actually used (not just declared) for body, title and section headings.
-    await page.send('DOM.enable'); await page.send('CSS.enable');
-    const { root } = await page.send('DOM.getDocument', { depth: -1 });
-    for (const [label, sel] of [['正文', '.full-document p'], ['标题', '.full-document h1'], ['小标题', '.full-document h2']]) {
-      const { nodeId } = await page.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
-      if (!nodeId) continue;
-      const r = await page.send('CSS.getPlatformFontsForNode', { nodeId });
-      fonts[label] = (r.fonts || []).sort((a, b) => b.glyphCount - a.glyphCount).map((f) => f.familyName)[0] || '?';
-    }
+    const usedFonts = await page.usedFonts({ 正文: '.full-document p', 标题: '.full-document h1', 小标题: '.full-document h2' });
+    for (const [label, faces] of Object.entries(usedFonts)) fonts[label] = faces[0]?.familyName || '?';
 
     // 3) Images loaded, no horizontal overflow, body size.
     const m = await page.evaluate(() => {

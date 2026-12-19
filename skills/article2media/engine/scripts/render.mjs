@@ -19,9 +19,11 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
+import { plain } from './lib/markup.mjs';
 import { validate } from './lib/validate.mjs';
 import { buildPage, buildX, X_KINDS } from './lib/layout-long.mjs';
 import { buildCards, buildCaption, ratioSpec, coverVariants, FORMS } from './lib/layout-card.mjs';
+import { buildNoteCards, checkNoteLayout, validateNotes } from './lib/layout-notes.mjs';
 import { resolveBrand, brandCss } from './lib/brand.mjs';
 import { findSource, sourceChecks, xVerbatimChecks } from './lib/source-check.mjs';
 import { resolveIllustrations, resolveImageFigures } from './lib/illustrations.mjs';
@@ -99,14 +101,15 @@ if (opt.list) {
 }
 const CLI = process.env.A2M_CLI || 'render.mjs';
 if (opt.help || !positionals[0]) {
-  console.error(`用法：node ${CLI} <content.json | article.md> [--ratio 3:4|4:5|1:1|9:16] [--wide] [--x | --x full] [--form quotes|onepage|qa|digest] [--covers] [--theme 名称|a,b|all] [--out 目录] [--check] [--list]`);
+  console.error(`用法：node ${CLI} <content.json | article.md> [--ratio 3:4|4:5|1:1|9:16] [--wide] [--x | --x full] [--form quotes|onepage|qa|digest|notes] [--covers] [--theme 名称|a,b|all] [--out 目录] [--check] [--list]`);
   process.exit(opt.help ? 0 : 2);
 }
 
 // Default is the long page; a ratio (or --layout xhs/card) switches to fixed-ratio cards.
+const isNotes = ['notes', '手写图解笔记'].includes(opt.form);
 const layout = opt.layout
   ? { long: 'long', magazine: 'long', wide: 'long', xhs: 'card', card: 'card', cards: 'card', wechat: 'wechat', mp: 'wechat', gzh: 'wechat', full: 'full', fulltext: 'full', whiteboard: 'whiteboard', wb: 'whiteboard' }[opt.layout]
-  : opt.ratio ? 'card' : 'long';
+  : opt.ratio || isNotes ? 'card' : 'long';
 if (!layout) {
   console.error(`[render] 未知版式 "${opt.layout}"，可用：long、card、wechat、whiteboard（或用 --ratio 指定比例）`);
   process.exit(2);
@@ -130,17 +133,31 @@ async function runPipeline(modPath, fnName, extra = {}) {
   process.stdout.write('', () => process.exit(code));
   await new Promise(() => {});
 }
+if (isNotes && (layout !== 'card' || ratio !== '3:4' || opt.covers || opt.theme)) {
+  console.error('[render] 手写图解笔记使用 3:4 卡片和固定字体，单独运行 --form notes。');
+  process.exit(2);
+}
 if (layout === 'whiteboard') await runPipeline('./lib/render-whiteboard.mjs', 'renderWhiteboard');
 if (layout === 'wechat') await runPipeline('./lib/render-wechat-article.mjs', 'renderWechatArticle');
 if (layout === 'full' || (layout === 'long' && isArticle)) await runPipeline('./lib/render-full.mjs', 'renderFullText');
-if (layout === 'card' && isArticle) await runPipeline('./lib/render-cards-article.mjs', 'renderCardsArticle', { spec });
+if (layout === 'card' && isArticle && !isNotes) await runPipeline('./lib/render-cards-article.mjs', 'renderCardsArticle', { spec });
 
-const contentPath = path.resolve(positionals[0]);
+const inputDir = fs.existsSync(input) && fs.statSync(input).isDirectory() ? input : path.dirname(input);
+const contentPath = isNotes && isArticle ? path.join(inputDir, 'notes.json') : input;
+if (isNotes && (!fs.existsSync(input) || !fs.existsSync(contentPath))) {
+  console.error('[render] 缺少 notes.json。先按 image-cards/references/handwritten-notes.md 从原文编写封面、分页笔记和推荐序。');
+  process.exit(1);
+}
 let content;
 try {
   content = JSON.parse(fs.readFileSync(contentPath, 'utf8'));
 } catch (e) {
   console.error(`[render] 无法读取 ${contentPath}：${e.message}`);
+  process.exit(1);
+}
+
+if (!content || typeof content !== 'object' || Array.isArray(content)) {
+  console.error('[render] 分页稿必须为 JSON 对象。');
   process.exit(1);
 }
 
@@ -162,10 +179,11 @@ function loadBrand() {
 const brand = resolveBrand({ ...loadBrand(), ...(content.brand || {}) }, { issue: opt.issue ?? content.issue });
 
 // ---- validate ----
-const { errors, warnings, info } = validate(content, { layout, ratio: ratio || '3:4', x: layout === 'long' && !!opt.x && !opt['x-full'] });
+const source = isNotes && isArticle && input !== inputDir && fs.existsSync(input)
+  ? { path: input, text: fs.readFileSync(input, 'utf8') } : findSource(path.dirname(contentPath));
+const { errors, warnings, info } = isNotes ? validateNotes(content, source, inputDir) : validate(content, { layout, ratio: ratio || '3:4', x: layout === 'long' && !!opt.x && !opt['x-full'] });
 const xDraft = layout === 'long' && !!opt.x && !opt['x-full'];
 // Compared with the article it was written from (article.md next to content.json): numbers, voice, pictures.
-const source = findSource(path.dirname(contentPath));
 if (source && (Array.isArray(content.pages) || xDraft)) warnings.push(...sourceChecks(content, source.text, { brand, xOnly: !Array.isArray(content.pages) }));
 // The X version's excerpts are marked 原文: each must be in the article as written (cuts only).
 if (content.x?.blocks) {
@@ -178,16 +196,17 @@ if (warnings.length) {
   for (const w of warnings) console.log('  - ' + w);
 }
 if (errors.length) {
-  console.log(`✗ 内容错误（${errors.length}），请修正 content.json：`);
+  console.log(`✗ 内容错误（${errors.length}），请修正 ${path.basename(contentPath)}：`);
   for (const e of errors) console.log('  - ' + e);
   if (opt.check) console.log(`\n内容检查：${errors.length} 个错误，${warnings.length} 个提示。`);
   process.exit(1);
 }
 const nSec = (content.pages || []).reduce((a, p) => a + p.sections.length, 0);
 const layoutDesc = layout === 'card' ? (opt.covers ? '，只出封面的各个版本' : opt.form ? `，形态：${opt.form}` : `，将生成 ${info.cards === info.cardsMax ? info.cards : `${info.cards}–${info.cardsMax}`} 张 ${spec.name} 卡片${info.cards === info.cardsMax ? '' : '（清单分页出图时才定）'}`) : `，版式：${opt.wide || ['magazine', 'wide'].includes(opt.layout) ? '宽版杂志长图（1200）' : opt['x-full'] ? 'X 完整版（手机版每页切成 1080 宽、高不超过 4096 的竖条）' : opt.x ? `X 版（以文字为主，${X_KINDS[content.x?.kind]?.zh || ''}，约 ${info.xChars ?? 0} 字，排成一整条再切成 1080 宽、约一屏高的竖条）` : '手机长图（1080 宽）'}`;
-console.log(`✓ content.json 校验通过：${content.pages ? `${content.pages.length} 页，${nSec} 节` : '只有 X 稿'}${layoutDesc}`);
+console.log(`✓ ${path.basename(contentPath)} 校验通过：${isNotes ? `${content.notes.length} 页手写图解笔记` : content.pages ? `${content.pages.length} 页，${nSec} 节` : '只有 X 稿'}${layoutDesc}`);
 if (opt.check) {
-  if (warnings.length) console.log(`还有 ${warnings.length} 条提示：逐条处理到 0，再出图。`);
+  if (isNotes) console.log('已核对每页的原文摘录；出图时再检查字体和文字边界。');
+  else if (warnings.length) console.log(`还有 ${warnings.length} 条提示：逐条处理到 0，再出图。`);
   else console.log(`脚本查不了、要你自己看一遍的：
   - 每个 heading 是一个判断或动作，不是话题名；
   - 正文转述作者用"他说 / 她认为 / 作者说"（不确定性别就用名字或"作者"），你自己归纳的面板标题写"· 编者归纳"；
@@ -198,8 +217,8 @@ if (opt.check) {
 }
 
 // Lighter forms and cover variants are cut from the same content.json as the full card set.
-const form = opt.form ? { quotes: 'quotes', quote: 'quotes', '金句': 'quotes', onepage: 'onepage', 'one-page': 'onepage', '一页': 'onepage', qa: 'qa', '问答': 'qa', digest: 'digest', '速览': 'digest', '图文速览': 'digest' }[opt.form] : '';
-if (opt.form && !form) { console.error(`[render] 未知形态 "${opt.form}"，可用：${FORMS.join('、')}`); process.exit(2); }
+const form = isNotes ? 'notes' : opt.form ? { quotes: 'quotes', quote: 'quotes', '金句': 'quotes', onepage: 'onepage', 'one-page': 'onepage', '一页': 'onepage', qa: 'qa', '问答': 'qa', digest: 'digest', '速览': 'digest', '图文速览': 'digest' }[opt.form] : '';
+if (opt.form && !form) { console.error(`[render] 未知形态 "${opt.form}"，可用：${[...FORMS, 'notes'].join('、')}`); process.exit(2); }
 if ((form || opt.covers) && layout !== 'card') { console.error('[render] --form / --covers 只用于卡片（加 --ratio，或用 image-cards 的 cards.mjs）'); process.exit(2); }
 if (form === 'qa' && !(Array.isArray(content.qa) && content.qa.length)) { console.error('[render] 问答形态需要 content.json 里的 "qa": [{"q": "问题", "a": "回答"}, …]'); process.exit(1); }
 
@@ -209,14 +228,14 @@ const themeKey = { card: 'cards', long: 'long' }[layout];
 const contentTheme = typeof content.theme === 'object' && content.theme ? content.theme[themeKey] || content.theme.long : content.theme;
 const themeArg = opt.theme || contentTheme || 'editorial';
 const themeSource = opt.theme ? '' : contentTheme ? '（content.json 指定）' : '（默认）';
-const themes = themeArg === 'all' ? CATALOG.main : themeArg === 'legacy' ? Object.keys(CATALOG.legacy) : themeArg.split(',').map((s) => s.trim()).filter(Boolean);
+const themes = isNotes ? ['notes'] : themeArg === 'all' ? CATALOG.main : themeArg === 'legacy' ? Object.keys(CATALOG.legacy) : themeArg.split(',').map((s) => s.trim()).filter(Boolean);
 for (const t of themes) {
-  if (!available.includes(t)) {
+  if (!isNotes && !available.includes(t)) {
     console.error(`[render] 没有主题 "${t}"。可用：${available.join(', ')}`);
     process.exit(2);
   }
 }
-if (themeSource) console.log(`主题：${themes.join(', ')}${themeSource}`);
+if (!isNotes && themeSource) console.log(`主题：${themes.join(', ')}${themeSource}`);
 
 const scale = Math.max(1, Math.min(4, Number(opt.scale) || 2));
 const format = opt.format === 'jpeg' || opt.format === 'jpg' ? 'jpeg' : 'png';
@@ -236,7 +255,7 @@ const maxHeight = Number(opt['max-height']) || (xPage || xText ? 1e6 : layout ==
 const pageFilter = opt.page ? new Set(opt.page.split(',').map((n) => Number(n.trim()))) : null;
 const baseOut = path.resolve(opt.out || path.dirname(contentPath));
 const outDirFor = (theme) => {
-  const sub = layout === 'card' ? `${theme}-${spec.slug}${opt.covers ? '-covers' : form ? `-${form}` : ''}` : xText ? `${theme}-x` : xPage ? `${theme}-x-full` : theme;
+  const sub = isNotes ? 'notes-3x4' : layout === 'card' ? `${theme}-${spec.slug}${opt.covers ? '-covers' : form ? `-${form}` : ''}` : xText ? `${theme}-x` : xPage ? `${theme}-x-full` : theme;
   return themes.length > 1 || !opt.out ? path.join(baseOut, sub) : baseOut;
 };
 
@@ -395,7 +414,7 @@ async function renderX(browser, theme, themeCss, nAcc, outDir, report) {
 async function renderCards(browser, theme, themeCss, nAcc, outDir, report) {
   const htmlPath = path.join(outDir, 'cards.html');
   const build = (budgetAdjust) => {
-    const r = buildCards({ content, brand, themeCss, componentsCss: COMPONENTS_CSS, layoutCss: readCss('card.css'), nAcc, ratio, budgetAdjust, form, covers: opt.covers ? coverVariants(content) : null });
+    const r = isNotes ? buildNoteCards(content, readCss('notes.css'), inputDir) : buildCards({ content, brand, themeCss, componentsCss: COMPONENTS_CSS, layoutCss: readCss('card.css'), nAcc, ratio, budgetAdjust, form, covers: opt.covers ? coverVariants(content) : null });
     fs.writeFileSync(htmlPath, r.html);
     styles = r.styles;
     return r.count;
@@ -403,10 +422,11 @@ async function renderCards(browser, theme, themeCss, nAcc, outDir, report) {
   let styles = null; // cover variants: the layout of each one, for file names
   const stem = opt.covers ? 'cover' : form === 'quotes' ? 'quote' : form === 'onepage' ? 'onepage' : form === 'qa' ? 'qa' : form === 'digest' ? 'digest' : 'card';
   const fileOf = (idx) => `${stem}-${String(idx).padStart(2, '0')}${styles ? `-${styles[idx - 1]}` : ''}.${ext}`;
-  const what = opt.covers ? '个封面版本' : form === 'quotes' ? `张 ${ratio} 金句图` : form === 'onepage' ? `张 ${ratio} 一页看完` : form === 'qa' ? `张 ${ratio} 问答卡` : form === 'digest' ? `张 ${ratio} 图文速览` : `张 ${ratio} 卡片`;
+  const firstIdx = isNotes ? 0 : 1;
+  const what = isNotes ? '张图（含封面）' : opt.covers ? '个封面版本' : form === 'quotes' ? `张 ${ratio} 金句图` : form === 'onepage' ? `张 ${ratio} 一页看完` : form === 'qa' ? `张 ${ratio} 问答卡` : form === 'digest' ? `张 ${ratio} 图文速览` : `张 ${ratio} 卡片`;
   let count = build(0);
   const captionPath = path.join(outDir, 'caption.md');
-  const entry = { theme, label: `${count} ${what}`, html: htmlPath, ...(form || opt.covers ? {} : { caption: captionPath }) };
+  const entry = { theme, label: `${count} ${what}`, html: htmlPath, ...((form && !isNotes) || opt.covers ? {} : { caption: captionPath }) };
   if (browser) {
     const page = await browser.newPage();
     try {
@@ -418,6 +438,13 @@ async function renderCards(browser, theme, themeCss, nAcc, outDir, report) {
         await page.goto(pathToFileURL(htmlPath).href);
         fontStatus = await page.settle(25000);
         qa = await page.evaluate(qaInPage, { maxHeight });
+        if (isNotes) {
+          entry.fonts = await page.usedFonts({ 标题: 'h1', 正文: '.intro', 图内标签: 'figure strong' });
+          const failures = await page.evaluate(checkNoteLayout);
+          if (failures.length || qa.issues.some(issue => issue.level === 'error')) {
+            throw new Error([...new Set([...failures, ...qa.issues.filter(i => i.level === 'error').map(i => i.where + '：' + i.msg)])].join('；'));
+          }
+        }
         const over = Math.max(0, ...qa.cards.filter((c) => c.kind === 'stages' || c.kind === 'guard' || c.kind === 'qa').map((c) => c.over));
         if (over <= 1) break;
         adjust += over + 8;
@@ -438,7 +465,7 @@ async function renderCards(browser, theme, themeCss, nAcc, outDir, report) {
       fs.writeFileSync(overviewPath, overview);
       if (fontStatus === 'timeout') qa.issues.push({ level: 'warn', where: '字体', msg: '等待网络字体超时，部分文字可能使用了回退字体' });
       Object.assign(entry, {
-        image: count > 1 ? path.join(outDir, `${fileOf(1)} … ${fileOf(count)}`) : path.join(outDir, fileOf(1)),
+        image: count > 1 ? path.join(outDir, `${fileOf(firstIdx)} … ${fileOf(firstIdx + count - 1)}`) : path.join(outDir, fileOf(1)),
         overview: overviewPath,
         size: `${spec.w * scale}×${spec.h * scale}`,
         kb: Math.round(kb),
@@ -448,13 +475,48 @@ async function renderCards(browser, theme, themeCss, nAcc, outDir, report) {
       await page.close();
     }
   }
-  if (!form && !opt.covers) fs.writeFileSync(captionPath, buildCaption(content, count));
+  if (isNotes) {
+    const firstNote = content.notes[0];
+    const lastNote = content.notes.at(-1);
+    const recommendation = content.recommendation?.trim() || [
+      plain(firstNote.intro),
+      '推荐从「' + plain(firstNote.heading) + '」读起。' + plain(firstNote.details[0].items[0]),
+      plain(lastNote.takeaway),
+    ].join('\n\n');
+    fs.writeFileSync(path.join(outDir, '推荐序.txt'), recommendation + '\n');
+    fs.writeFileSync(path.join(outDir, '推荐话术.txt'), recommendation + '\n');
+    fs.writeFileSync(captionPath, `# 标题\n\n${plain(content.title)}\n\n# 正文\n\n${recommendation}\n\n---\n图片：${fileOf(0)}（封面），${fileOf(1)} 至 ${fileOf(count - 1)}（正文）。\n`);
+  } else if (!form && !opt.covers) fs.writeFileSync(captionPath, buildCaption(content, count));
   // Remove stale images from an earlier run that produced more cards (or differently named variants).
-  const keep = new Set(Array.from({ length: count }, (_, i) => fileOf(i + 1)));
+  const keep = new Set(Array.from({ length: count }, (_, i) => fileOf(i + firstIdx)));
   for (const f of fs.readdirSync(outDir)) {
     if (new RegExp(`^${stem}-\\d+.*\\.(png|jpg)$`).test(f) && browser && !keep.has(f) && !pageFilter) fs.rmSync(path.join(outDir, f));
   }
   report.push(entry);
+}
+
+// A failed notes edit must leave the last accepted deck intact, including its HTML and font report.
+async function renderCheckedNotes(browser, outDir, report) {
+  const tempDir = fs.mkdtempSync(path.join(outDir, '.notes-'));
+  try {
+    const rendered = [];
+    await renderCards(browser, 'notes', '', 1, tempDir, rendered);
+    const files = fs.readdirSync(tempDir);
+    const entry = rendered[0];
+    for (const key of ['html', 'caption', 'image', 'overview']) {
+      if (entry[key]) entry[key] = path.join(outDir, path.basename(entry[key]));
+    }
+    for (const file of files) fs.renameSync(path.join(tempDir, file), path.join(outDir, file));
+    if (browser && !pageFilter) {
+      const keep = new Set(files);
+      for (const file of fs.readdirSync(outDir)) {
+        if (/^card-\d+\.(png|jpg)$/.test(file) && !keep.has(file)) fs.rmSync(path.join(outDir, file));
+      }
+    }
+    report.push(entry);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 }
 
 const report = [];
@@ -462,14 +524,15 @@ let browser;
 try {
   if (!opt['html-only']) browser = await launchBrowser();
   for (const theme of themes) {
-    const themeCss = fs.readFileSync(path.join(THEMES_DIR, `${theme}.css`), 'utf8') + brandCss(brand);
+    const themeCss = isNotes ? '' : fs.readFileSync(path.join(THEMES_DIR, `${theme}.css`), 'utf8') + brandCss(brand);
     const nAcc = Math.max(1, new Set(themeCss.match(/--accent-\d+\s*:/g) || []).size);
     const outDir = outDirFor(theme);
     fs.mkdirSync(outDir, { recursive: true });
     // AI illustrations: point each one at this theme's cached image (or another theme's, or a placeholder).
     const ill = resolveIllustrations(content, theme, path.dirname(contentPath));
     const before = report.length;
-    if (layout === 'card') await renderCards(browser, theme, themeCss, nAcc, outDir, report);
+    if (isNotes) await renderCheckedNotes(browser, outDir, report);
+    else if (layout === 'card') await renderCards(browser, theme, themeCss, nAcc, outDir, report);
     else if (xText) await renderX(browser, theme, themeCss, nAcc, outDir, report);
     else await renderLong(browser, theme, themeCss, nAcc, outDir, report);
     const illIssues = [

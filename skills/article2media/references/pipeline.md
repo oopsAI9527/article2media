@@ -12,6 +12,7 @@ article2media-out/<slug>/
 ├── meta.json             抓取信息
 ├── transcript/           视频才有：时间轴 segments.md
 ├── article.zh.md         译文（article-translate）：结构与原文逐块对应
+├── notes.json            手写图解分页稿，与原文同目录，image-cards 编排并导出
 ├── content.json          改写稿（article-rewrite）：结构化，给长图、卡片
 ├── rewrite.md            改写稿的文章形态（article-rewrite 导出），图表在 rewrite-assets/
 ├── illustrations/        AI 插画缓存
@@ -33,6 +34,7 @@ article2media-out/<slug>/
 
 | 用户说了 | 走 |
 |---|---|
+| 手写图解笔记 | 文章或逐字稿 → image-cards 根据原文编写 notes.json（正文、封面标题与副题、独立推荐序）→ 3:4 封面、手写内页和推荐序.txt |
 | 排版、原文、全文、一字不改、原样、`-f` | **原文**：直接把文章交给呈现能力 |
 | 总结、提炼、改写、重点、干货、整理成… | **改写**：先 article-rewrite，再呈现 |
 | 翻译、译成中文、搬运外文 | **翻译**：先 article-translate（全文，不删减），再按原文路径呈现 |

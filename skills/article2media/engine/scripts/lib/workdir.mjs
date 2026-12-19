@@ -25,14 +25,14 @@ export const METRICS = [
   { key: 'follows', zh: '涨粉' },
 ];
 export const FORMS = {
-  cards: '总结卡片', 'cards-original': '原文卡片', long: '总结长图', 'long-x': 'X 版', 'long-x-full': 'X 完整版', 'long-original': '原文长图',
+  cards: '总结卡片', notes: '手写图解笔记', 'cards-original': '原文卡片', long: '总结长图', 'long-x': 'X 版', 'long-x-full': 'X 完整版', 'long-original': '原文长图',
   wechat: '公众号排版', video: '口播视频', whiteboard: '白板', comic: '漫画',
 };
 // Which forms a platform usually takes, most likely first (used to guess what a post was).
 const PLATFORM_FORMS = {
-  xhs: ['cards', 'cards-original', 'comic', 'video'],
+  xhs: ['cards', 'notes', 'cards-original', 'comic', 'video'],
   wechat: ['wechat'],
-  x: ['long-x', 'long-x-full', 'long', 'long-original', 'cards', 'video'],
+  x: ['long-x', 'long-x-full', 'long', 'long-original', 'cards', 'notes', 'video'],
   douyin: ['video', 'cards'],
   channels: ['video'],
   weibo: ['long', 'cards', 'long-original'],
@@ -95,7 +95,7 @@ function classify(dir, name) {
   else if (strips.length) Object.assign(o, { form: files.includes('x.html') ? 'long-x' : 'long-x-full', theme: o.theme || prefix(/-x(-full)?$/), files: strips, cover: strips[0] });
   else if (cards.length) {
     const original = (qa && !Array.isArray(qa) && 'verify' in qa) || files.includes('ledger.json');
-    Object.assign(o, { form: original ? 'cards-original' : 'cards', theme: original ? prefix(/-?full.*$/) : o.theme || prefix(/-\d+x\d+.*$/), files: cards, cover: cards[0] });
+    Object.assign(o, { form: original ? 'cards-original' : o.theme === 'notes' ? 'notes' : 'cards', theme: original ? prefix(/-?full.*$/) : o.theme || prefix(/-\d+x\d+.*$/), files: cards, cover: cards[0] });
   } else if (pages.length) Object.assign(o, { form: 'long', theme: o.theme || base, files: pages, cover: pages[0] });
   else if (fulls.length) Object.assign(o, { form: 'long-original', theme: prefix(/-?full$/), files: fulls, cover: fulls[0] });
   else return null;
@@ -168,7 +168,7 @@ export function xhsPost(content, output) {
   const lines = mdSection(cap, '正文').split('\n');
   const tagLine = lines.findLast?.((l) => /^#\S+(\s+#\S+)*$/.test(l.trim())) || '';
   const capBody = lines.filter((l) => l !== tagLine).join('\n').trim();
-  const x = content?.xhs || {};
+  const x = output?.form === 'notes' ? {} : content?.xhs || {};
   const tags = x.tags?.length ? x.tags.map((t) => '#' + String(t).replace(/^#/, '').replace(/\s+/g, '')) : tagLine.trim().split(/\s+/).filter(Boolean);
   return { title: x.title || mdSection(cap, '标题').split('\n')[0] || '', body: x.caption?.trim() || capBody, tags, auto: !x.caption };
 }
@@ -317,7 +317,7 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
   const noAlternates = (platform, add) => { if (!(titles[platform] || []).length) add('warn', `没有备选标题：在 content.json 写 publish.titles.${platform}（3 个不同角度的写法）`); };
 
   // 小红书: fixed-ratio cards.
-  let pick = pickOutput(outputs.filter((o) => ['cards', 'cards-original'].includes(o.form)), { platform: 'xhs', content });
+  let pick = pickOutput(outputs.filter((o) => ['cards', 'cards-original', 'notes'].includes(o.form)), { platform: 'xhs', content });
   if (pick.output) {
     const o = pick.output;
     const post = xhsPost(content, o);

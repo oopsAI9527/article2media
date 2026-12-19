@@ -1,9 +1,9 @@
 ---
 name: image-cards
-description: 卡片：固定比例的图文卡片组——小红书 3:4（1080×1440）、Instagram 4:5、方图 1:1、竖屏 9:16，附总览图和发帖文案。两种输入：改写稿 content.json → 总结卡片（封面 + 每节一卡 + 清单 + 要点总结，13 套主推主题）；文章 article.md（原文、译文、逐字稿）→ 原文卡片（整篇按顺序分页成卡片，一字不改，逐块校验）。可以单独用，也可以接在抓取、改写、翻译后面。Use when the user wants 小红书图文, 轮播卡片, 知识卡片, 3:4 / 4:5 / 1:1 / 9:16 cards, Instagram carousel, 朋友圈方图, or 原文卡片 / 全文卡片 / 把全文做成小红书 — from an article or an existing content.json.
-argument-hint: <content.json|article.md|目录> [--ratio 3:4|4:5|1:1|9:16 或 小红书/IG] [--covers] [--form quotes|onepage|qa|digest] [--theme 主题名|a,b|all] [--out 目录]
+description: 卡片：固定比例的图文卡片组——小红书 3:4（1080×1440）、Instagram 4:5、方图 1:1、竖屏 9:16，附总览图和发帖文案。支持手写图解笔记（文章或视频逐字稿 → notes.json → 封面、手写正文页和推荐序）。常规卡片的两种输入：改写稿 content.json → 总结卡片（封面 + 每节一卡 + 清单 + 要点总结，13 套主推主题）；文章 article.md（原文、译文、逐字稿）→ 原文卡片（整篇按顺序分页成卡片，一字不改，逐块校验）。可以单独用，也可以接在抓取、改写、翻译后面。Use when the user wants 小红书图文, 轮播卡片, 知识卡片, 3:4 / 4:5 / 1:1 / 9:16 cards, Instagram carousel, 朋友圈方图, or 原文卡片 / 全文卡片 / 把全文做成小红书 — from an article or an existing content.json.
+argument-hint: <content.json|article.md|目录> [--ratio 3:4|4:5|1:1|9:16 或 小红书/IG] [--covers] [--form quotes|onepage|qa|digest|notes] [--theme 主题名|a,b|all] [--out 目录]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "2.4.0"
+version: "2.5.0"
 ---
 
 # 卡片（image-cards）
@@ -18,6 +18,10 @@ version: "2.4.0"
 参数：`$ARGUMENTS`
 
 **比例怎么定**：用户提到小红书、RED、xhs、抖音图文、3:4 → `--ratio 3:4`（默认）；Instagram、IG、4:5 → `4:5`；方图、正方形、朋友圈、1:1 → `1:1`；竖屏、Stories、快拍、9:16 → `9:16`。
+
+## 手写图解笔记
+
+用户点名手写图解时，优先读 `references/handwritten-notes.md`。从文章或视频逐字稿写第 2 版 notes.json，先编排正文，再用全文中的人物、物件或问题设计封面，并为这篇内容写一段可直接发布的推荐序。运行 `node ${CLAUDE_SKILL_DIR}/scripts/cards.mjs <工作目录> --form notes`。交付第 00 张封面、按材料分页的正文图和推荐序.txt，并在回复中贴出推荐序。
 
 ## 0. 先确定输入
 - 已有 `content.json` → 总结卡片；用户只给了文章、又说"原文 / 全文 / 一字不改" → 原文卡片。

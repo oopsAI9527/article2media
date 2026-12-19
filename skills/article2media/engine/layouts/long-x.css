@@ -26,6 +26,8 @@
 .xt-quote { margin: 0 0 16px; padding-left: 14px; border-left: 3px solid var(--accent-1); }
 .xt-quote p { margin: 0; }
 .xt-quote p + p { margin-top: 6px; }
+/* A bilingual excerpt (English paragraph, then its Chinese): more room before each new pair. */
+.xt-quote p:not(:lang(en)) + p:lang(en) { margin-top: 18px; }
 /* An English excerpt (lang="en", set by buildX) in a CJK body font: the CJK font draws ‘ ’ “ ” full-width
    ("else’ s"). Those come from a system Latin font instead — local only, nothing is downloaded; a serif-bodied
    theme sets --font-latin-punct to the serif face. */

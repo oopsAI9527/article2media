@@ -34,13 +34,14 @@ const USAGE = [
   `      node ${CLI} checklist <批次 | 工作目录>         写发布清单 publish.md`,
   '',
   '--spec 用逗号分隔：cards[:3:4|4:5|1:1|9:16] 总结卡片、long 总结长图、x X 版（发 X 用，以文字为主）、x-full X 完整版、wechat 公众号排版（原文）、wechat-rewrite 公众号总结、',
-  '       full 原文长图、full-cards[:比例] 原文卡片、video 口播视频、whiteboard 白板、comic 漫画。默认 long。',
+  '       notes 手写图解笔记、full 原文长图、full-cards[:比例] 原文卡片、video 口播视频、whiteboard 白板、comic 漫画。默认 long。',
   '--theme 整批固定一个主题；不传时每篇按内容选。--root 输出根目录（默认 ./article2media-out）。',
   'links.txt 每行一个链接或本地文件，# 开头的行是注释。已抓过的链接（同一个目录里有 article.md）会跳过，--refetch 重抓。',
 ].join('\n');
 
 // What each spec entry needs and which skill makes it. `rewrite`: needs content.json; `model`: the skill writes its own script.
 const SPEC = {
+  notes: { form: 'notes', model: true, skill: 'image-cards' },
   cards: { form: 'cards', ratio: true, rewrite: true, themed: true, skill: 'image-cards', script: 'cards' },
   long: { form: 'long', rewrite: true, themed: true, skill: 'long-image', script: 'long' },
   x: { form: 'long-x', rewrite: true, themed: true, skill: 'long-image', script: 'long', args: ' --x' },
@@ -53,7 +54,7 @@ const SPEC = {
   whiteboard: { form: 'whiteboard', model: true, skill: 'logic-whiteboard' },
   comic: { form: 'comic', model: true, skill: 'article-comic' },
 };
-const SPEC_ZH = { cards: '总结卡片', long: '总结长图', x: 'X 版', 'x-full': 'X 完整版', wechat: '公众号排版', 'wechat-rewrite': '公众号总结', full: '原文长图', 'full-cards': '原文卡片', video: '口播视频', whiteboard: '白板', comic: '漫画' };
+const SPEC_ZH = { notes: '手写图解笔记', cards: '总结卡片', long: '总结长图', x: 'X 版', 'x-full': 'X 完整版', wechat: '公众号排版', 'wechat-rewrite': '公众号总结', full: '原文长图', 'full-cards': '原文卡片', video: '口播视频', whiteboard: '白板', comic: '漫画' };
 const RATIOS = ['3:4', '4:5', '1:1', '9:16'];
 const SHORT_CHARS = 500; // below this an "article" is probably a teaser, a paywall stub or a media post
 const PAYWALL = /(subscribe to (continue|read|unlock)|sign in to (continue|read)|for (paid|paying) subscribers|登录后(查看|阅读|继续)|付费(阅读|内容|解锁)|开通会员|试读结束|剩余\s*\d+\s*%)/i;
@@ -159,7 +160,13 @@ function refresh(queue) {
     for (const f of forms) {
       const def = SPEC[f.key];
       const pool = outputs.filter((o) => o.form === def.form && (!f.ratio || o.ratio === f.ratio) && (!theme || !def.themed || o.theme === theme));
-      const ok = f.key === 'wechat-rewrite' && !fs.existsSync(path.join(dir || '', 'rewrite.md')) ? [] : pool;
+      let ok = pool;
+      if (f.key === 'wechat-rewrite' && !fs.existsSync(path.join(dir || '', 'rewrite.md'))) ok = [];
+      if (f.key === 'notes') {
+        // An older export with body cards alone still needs its cover and preface.
+        ok = pool.filter(o => o.errors || (/^card-00\.(png|jpg)$/.test(o.cover) && o.count > 1 &&
+          readText(path.join(o.path, '推荐序.txt')).trim()));
+      }
       const o = ok.find((x) => !x.errors) || ok[0] || null;
       found[f.id] = o;
       st.rendered[f.id] = !o ? 'todo' : o.errors ? 'errors' : 'done';
@@ -194,6 +201,7 @@ function refresh(queue) {
         const zh = `${SPEC_ZH[f.key]}${f.ratio ? ` ${f.ratio}` : ''}`;
         const article = fs.existsSync(path.join(dir, 'article.zh.md')) ? 'article.zh.md' : 'article.md';
         if (o?.errors) step(`修 ${f.id}`, `${o.name} 的检查有 ${o.errors} 个错误（${path.join(o.path, o.qa || 'qa.json')}）：按提示改内容后重新渲染`);
+        else if (f.key === 'notes') step(f.id, '按 image-cards/references/handwritten-notes.md 从原文或逐字稿编写或补全 notes.json 的封面、正文和推荐序，然后运行', `node ${q(wrapper('image-cards', 'cards'))} ${q(path.join(dir, article))} --form notes`);
         else if (def.model) step(f.id, `按 ${def.skill} 的 SKILL.md 做${zh}（输入 ${path.join(dir, article)}${theme && def.themed ? `，主题 ${theme}` : ''}）`);
         else if (f.key === 'x' && !content?.x) step(f.id, `content.json 还没有 x：按 article-rewrite 的 content-schema.md「X 版」先判断内容类型，写以文字为主的 X 稿，再渲染`);
         else if (def.rewrite && f.key !== 'wechat-rewrite') step(f.id, `渲染${zh}`, `node ${q(wrapper(def.skill, def.script))} ${q(path.join(dir, 'content.json'))}${def.args || ''}${f.ratio ? ` --ratio ${f.ratio}` : ''}${themeArg}`);
