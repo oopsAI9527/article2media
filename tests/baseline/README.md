@@ -1,1 +1,1 @@
-视觉回归基线（tests/visual.mjs）：三套主题的手机长图第 1 页，加手写、马克笔、黑板各一张知识卡片、一张全景图和一页课堂笔记。有意改版后运行 `node tests/visual.mjs --update` 重新生成（要先用 fonts.mjs 把 editorial、dopamine、midnight 的字体装到本地），平时 `node tests/visual.mjs` 对比。
+视觉回归基线（tests/visual.mjs）：三套主题的手机长图第 1 页，加手写、马克笔、黑板各一张知识卡片、一张全景图、一页课堂笔记和一张图解手册。有意改版后运行 `node tests/visual.mjs --update` 重新生成（要先用 fonts.mjs 把 editorial、dopamine、midnight 的字体装到本地），平时 `node tests/visual.mjs` 对比。

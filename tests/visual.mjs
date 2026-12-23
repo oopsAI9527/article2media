@@ -5,7 +5,7 @@
 //   node tests/visual.mjs --update         # (re)write the baselines from the current render
 //   node tests/visual.mjs --themes editorial,dopamine --threshold 0.0002 --out DIR
 //
-// The set: page 1 of the phone long image per theme (--scale 1), and a few knowledge cards: one per look, the map, a lecture-notes page (they are 2 MB each).
+// The set: page 1 of the phone long image per theme (--scale 1), and a few knowledge cards: one per look, the map, a lecture-notes page, and one sheet of the illustrated manual (cards are 2 MB each).
 // Pixels are compared in Node (PNG decoded with node:zlib, no dependencies): a pixel differs when any channel is off
 // by more than TOLERANCE; a picture fails when the differing share exceeds the threshold or its size changed.
 // Baselines only mean something with the same fonts, so the test needs the local fonts (fonts.mjs) and skips
@@ -43,6 +43,7 @@ const CASES = [
   ...themes.map((t) => [t, 'render.mjs', [EXAMPLE, '--page', '1', '--theme', t, '--scale', '1'], { 'page-01.png': 'long-01.png' }]),
   ...['pen', 'marker', 'chalk'].map((l) => [`cards-${l}`, 'cards.mjs', [DECK, '--look', l, '--only', l === 'pen' ? '6,16' : '6'], l === 'pen' ? cardFiles('06', '16') : cardFiles('06')]),
   ['cards-notes', 'cards.mjs', [NOTES, '--only', '1'], cardFiles('01')], // both kinds of card share one stylesheet
+  ['guide', 'guide.mjs', [path.join(ROOT, 'skills', 'long-image', 'examples', 'guide'), '--only', '1'], { 'page-01.png': 'page-01.png' }],
 ];
 
 // ---------- PNG (8-bit RGB / RGBA, non-interlaced: what Chrome writes) ----------

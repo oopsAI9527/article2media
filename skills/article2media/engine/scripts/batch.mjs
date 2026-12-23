@@ -33,7 +33,7 @@ const USAGE = [
   `      node ${CLI} skip <批次> <序号…> [--reason 原因]  这一条不做了`,
   `      node ${CLI} checklist <批次 | 工作目录>         写发布清单 publish.md`,
   '',
-  '--spec 用逗号分隔：cards[:3:4|4:5|1:1|9:16] 知识卡片、long 手机长图、x X 分屏版（发 X 用）、x-text X 文字版。默认 long。',
+  '--spec 用逗号分隔：cards[:3:4|4:5|1:1|9:16] 知识卡片、long 手机长图、x X 分屏版（发 X 用）、x-text X 文字版、guide 图解手册。默认 long。',
   '--theme 整批固定一个主题；不传时每篇按内容选。--root 输出根目录（默认 ./article2media-out）。',
   'links.txt 每行一个链接或本地文件，# 开头的行是注释。已抓过的链接（同一个目录里有 article.md）会跳过，--refetch 重抓。',
 ].join('\n');
@@ -44,6 +44,7 @@ const SPEC = {
   long: { zh: '手机长图', form: 'long', rewrite: true, themed: true, skill: 'long-image', script: 'long' },
   x: { zh: 'X 分屏版', form: 'long-x-split', rewrite: true, themed: true, skill: 'long-image', script: 'long', args: ' --x' },
   'x-text': { zh: 'X 文字版', form: 'long-x', rewrite: true, themed: true, skill: 'long-image', script: 'long', args: ' --x text' },
+  guide: { zh: '图解手册', form: 'guide', skill: 'long-image', script: 'guide' },
 };
 const RATIOS = ['3:4', '4:5', '1:1', '9:16'];
 const SHORT_CHARS = 500; // below this an "article" is probably a teaser, a paywall stub or a media post
@@ -191,6 +192,7 @@ function refresh(queue) {
         const zh = `${def.zh}${f.ratio ? ` ${f.ratio}` : ''}`;
         if (o?.errors) step(`修 ${f.id}`, `${o.name} 的检查有 ${o.errors} 个错误（${path.join(o.path, o.qa || 'qa.json')}）：按提示改内容后重新渲染`);
         else if (f.key === 'cards' && !fs.existsSync(path.join(dir, 'cards.json'))) step(f.id, `用 knowledge-cards 从 ${path.join(dir, 'article.md')} 写 cards.json（写法见 cards-schema.md），再出图`);
+        else if (f.key === 'guide' && !fs.existsSync(path.join(dir, 'guide.json'))) step(f.id, `用 long-image 从 ${path.join(dir, 'article.md')} 写 guide.json（写法见 guide-schema.md），再出图`);
         else if (f.key === 'x-text' && !content?.x) step(f.id, 'content.json 还没有 x：按 article-rewrite 的 content-schema.md「X 文字版」写好，再渲染');
         else step(f.id, `渲染${zh}`, `node ${q(wrapper(def.skill, def.script))} ${q(def.rewrite ? path.join(dir, 'content.json') : dir)}${def.args || ''}${f.ratio ? ` --ratio ${f.ratio}` : ''}${def.themed ? themeArg : ''}`);
       }

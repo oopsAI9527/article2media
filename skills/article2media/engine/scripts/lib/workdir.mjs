@@ -25,7 +25,7 @@ export const METRICS = [
   { key: 'follows', zh: '涨粉' },
 ];
 export const FORMS = {
-  'knowledge-cards': '知识卡片', long: '手机长图', 'long-x-split': 'X 分屏版', 'long-x': 'X 文字版',
+  'knowledge-cards': '知识卡片', long: '手机长图', 'long-x-split': 'X 分屏版', 'long-x': 'X 文字版', guide: '图解手册',
   // Made before 3.0. Kept so that old folders and publish.json records still read correctly.
   cards: '总结卡片', notes: '手写图解笔记', 'long-x-full': 'X 完整版', 'cards-original': '原文卡片', 'long-original': '原文长图',
   wechat: '公众号排版', video: '口播视频', whiteboard: '白板', comic: '漫画',
@@ -35,11 +35,11 @@ const CARD_FORMS = ['knowledge-cards', 'notes', 'cards', 'cards-original'];
 const STRIP_FORMS = ['long-x-split', 'long-x', 'long-x-full'];
 const PLATFORM_FORMS = {
   xhs: CARD_FORMS,
-  wechat: ['long', ...CARD_FORMS],
-  x: [...STRIP_FORMS, ...CARD_FORMS, 'long', 'long-original'],
+  wechat: ['long', 'guide', ...CARD_FORMS],
+  x: [...STRIP_FORMS, 'guide', ...CARD_FORMS, 'long', 'long-original'],
   douyin: CARD_FORMS,
   channels: CARD_FORMS,
-  weibo: ['long', ...CARD_FORMS, 'long-original'],
+  weibo: ['long', 'guide', ...CARD_FORMS, 'long-original'],
   other: Object.keys(FORMS),
 };
 export const LIMITS = { xhsTitle: 20, xhsBody: 1000, xhsImages: 18, wechatTitle: 64, xImages: 20 };
@@ -75,7 +75,7 @@ function classify(dir, name) {
   const qaFile = files.includes('qa.json') ? 'qa.json' : files.includes('review.json') ? 'review.json' : null;
   const qa = qaFile ? readJson(path.join(dir, qaFile)) : null;
   const first = Array.isArray(qa) ? qa[0] : qa;
-  const knowledge = first?.form === 'knowledge-cards'; // its qa.json lists plain warnings and is written only when nothing failed
+  const guide = first?.form === 'guide', knowledge = first?.form === 'knowledge-cards' || guide; // their qa.json lists plain warnings and is written only when nothing failed
   const issues = (Array.isArray(qa) ? qa.flatMap((x) => x?.issues || []) : qa?.issues) || [];
   const cards = numbered(files, 'card');
   const pages = numbered(files, 'page');
@@ -96,7 +96,8 @@ function classify(dir, name) {
   else if (cards.length) {
     const original = (qa && !Array.isArray(qa) && 'verify' in qa) || files.includes('ledger.json');
     Object.assign(o, { form: knowledge ? 'knowledge-cards' : original ? 'cards-original' : o.theme === 'notes' ? 'notes' : 'cards', theme: original ? prefix(/-?full.*$/) : o.theme || prefix(/-\d+x\d+.*$/), files: cards, cover: cards[0] });
-  } else if (pages.length) Object.assign(o, { form: 'long', theme: o.theme || base, files: pages, cover: pages[0] });
+  } else if (guide) Object.assign(o, { form: 'guide', files: pages, cover: pages[0] || null });
+  else if (pages.length) Object.assign(o, { form: 'long', theme: o.theme || base, files: pages, cover: pages[0] });
   else if (fulls.length) Object.assign(o, { form: 'long-original', theme: prefix(/-?full$/), files: fulls, cover: fulls[0] });
   else return null;
   if (qaFile && !qa) o.errors = 1; // an unreadable QA file is not a pass
@@ -146,15 +147,15 @@ export function xhsPost(content, output) {
   const lines = mdSection(cap, '正文').split('\n');
   const tagLine = lines.findLast?.((l) => /^#\S+(\s+#\S+)*$/.test(l.trim())) || '';
   const capBody = lines.filter((l) => l !== tagLine).join('\n').trim();
-  const x = ['notes', 'knowledge-cards'].includes(output?.form) ? {} : content?.xhs || {}; // those carry their own text
+  const x = ['notes', 'knowledge-cards', 'guide'].includes(output?.form) ? {} : content?.xhs || {}; // those carry their own text
   const tags = x.tags?.length ? x.tags.map((t) => '#' + String(t).replace(/^#/, '').replace(/\s+/g, '')) : tagLine.trim().split(/\s+/).filter(Boolean);
-  return { title: x.title || mdSection(cap, '标题').split('\n')[0] || '', body: x.caption?.trim() || capBody, tags, auto: output?.form !== 'knowledge-cards' && !x.caption };
+  return { title: x.title || mdSection(cap, '标题').split('\n')[0] || '', body: x.caption?.trim() || capBody, tags, auto: !['knowledge-cards', 'guide'].includes(output?.form) && !x.caption };
 }
 
 /** The title a post on this platform went out with, as far as the files tell. */
 export function titleFor(dir, content, platform, output) {
   const article = frontMatter(path.join(dir, 'article.md')).title || '';
-  if (platform === 'xhs' || output?.form === 'knowledge-cards') return xhsPost(content, output).title || plainTitle(content?.title) || article;
+  if (platform === 'xhs' || ['knowledge-cards', 'guide'].includes(output?.form)) return xhsPost(content, output).title || plainTitle(content?.title) || article;
   return plainTitle(content?.title) || article;
 }
 
@@ -249,7 +250,8 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
   const fm = frontMatter(path.join(dir, 'article.md'));
   const outputs = scanOutputs(dir);
   const draft = readJson(path.join(dir, 'cards.json'));
-  const titles = { ...content?.publish?.titles, ...draft?.publish?.titles };
+  const manual = readJson(path.join(dir, 'guide.json'));
+  const titles = { ...content?.publish?.titles, ...draft?.publish?.titles, ...(outputs.some((o) => o.form === 'guide') && !draft ? manual?.publish?.titles : {}) };
   const checks = [];
   const out = [];
   const platforms = [];
@@ -314,7 +316,18 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
       return ['### 帖子文案候选', '', ...candidates('x', post.title, cpLen, 0), '', '### 推荐文字', '', '```text', post.body, '```', '', ...(fm.url ? ['原文链接（引用或放在回复里）：' + fm.url, ''] : []), ...uploads(o)];
     });
   }
-  const xForm = [...STRIP_FORMS, ...(cardsX.output ? [] : ['long', 'long-original'])].find((f) => outputs.some((o) => o.form === f));
+  const guideX = pickOutput(outputs, { platform: 'x', form: 'guide', content });
+  if (guideX.output) {
+    const o = guideX.output, post = xhsPost(content, o), own = manual?.publish?.titles?.x || [];
+    section('x', `X（${o.name}，${o.count} 张图解手册）`, o, guideX.others, ({ add }) => {
+      const tall = o.files.filter((f) => { const d = imageSize(path.join(o.path, f)); return d && Math.max(d.w, d.h) > X_STRIP.maxPx; });
+      add(tall.length ? 'error' : 'ok', tall.length ? `${tall.join('、')} 超过 ${X_STRIP.maxPx}px，X 会缩小：重新运行 guide.mjs，不加 --scale 2` : `${o.count} 张，长边都是 ${X_STRIP.maxPx}px，X 不会再缩小原图`);
+      add(o.count <= LIMITS.xImages ? 'ok' : 'error', `图片 ${o.count} / ${LIMITS.xImages} 张`);
+      if (!own.length) add('warn', '没有备选标题：在 guide.json 写 publish.titles.x（3 个不同角度的写法）');
+      return ['### 帖子文案候选', '', ...[...new Set([post.title, ...own])].map((s, i) => `${i + 1}. ${s}`), '', '### 推荐文字', '', '```text', post.body, '```', '', ...(fm.url ? ['原文链接（引用或放在回复里）：' + fm.url, ''] : []), ...uploads(o)];
+    });
+  }
+  const xForm = [...STRIP_FORMS, ...(cardsX.output || guideX.output ? [] : ['long', 'long-original'])].find((f) => outputs.some((o) => o.form === f));
   pick = xForm ? pickOutput(outputs, { platform: 'x', form: xForm, content }) : { output: null, others: [] };
   if (pick.output) {
     const o = pick.output;
@@ -349,7 +362,7 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
   const nWarn = checks.filter((c) => c.level === 'warn').length;
   const head = [
     '# 发布清单', '',
-    `- 标题：${plainTitle(content?.title || draft?.title) || fm.title || path.basename(dir)}`,
+    `- 标题：${plainTitle(content?.title || draft?.title || manual?.title) || fm.title || path.basename(dir)}`,
     `- 原文：${[fm.author, fm.platform, fm.date].filter(Boolean).join('，') || '—'}${fm.url ? `　${fm.url}` : ''}`,
     `- 工作目录：${dir}`,
     `- 发布检查：${nErr} 个错误，${nWarn} 个提示`, '',

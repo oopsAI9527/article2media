@@ -1,9 +1,9 @@
 ---
 name: long-image
-description: 长图：改写稿 content.json → 手机长图（1080 宽单栏，每节配图表和数据面板，附执行清单，页数由内容决定）。发 X 时用 --x 出分屏版：把手机长图在内容之间切成 1080 宽、最高 2048 的分屏，X 不再压缩，内容和手机长图一样全；--x text 出文字版：按内容类型另写的以文字为主的一条（原文节选、编者短评、表格、要点）。13 套主推主题。可以单独用（已有 content.json），也可以接在抓取、改写后面。Use when the user wants a 长图, 总结图, 手机长图, X / 推特 / Twitter 长图, infographic pages from an article or an existing content.json; also to re-render a content.json in another theme (换主题、换风格).
-argument-hint: <content.json|目录> [--theme 主题名|a,b|all] [--x | --x text] [--page 1,3] [--out 目录]
+description: 长图：改写稿 content.json → 手机长图（1080 宽单栏，每节配图表和数据面板，附执行清单，页数由内容决定）。发 X 时用 --x 出分屏版：把手机长图在内容之间切成 1080 宽、最高 2048 的分屏，X 不再压缩，内容和手机长图一样全；--x text 出文字版：以文字为主的一条。另有图解手册：article.md → guide.json → 一套带编号的 940×4096 竖图，每张一个主题，有流程图、步骤、表格和可以抄走的句子。13 套主推主题。可以单独用，也可以接在抓取、改写后面。Use when the user wants a 长图, 总结图, 手机长图, X / 推特 / Twitter 长图, 图解手册, 图解指南, 一套编号的教程图, infographic pages from an article or an existing content.json; also to re-render a content.json in another theme (换主题、换风格).
+argument-hint: <content.json|目录> [图解手册] [--theme 主题名|a,b|all] [--x | --x text] [--page 1,3] [--out 目录]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "3.0.0"
+version: "3.1.0"
 ---
 
 # 长图（long-image）
@@ -15,11 +15,13 @@ version: "3.0.0"
 | 微信、朋友圈、微博 | `long.mjs content.json` | 手机长图 `<主题>/page-01.png …` |
 | X（推特） | `long.mjs content.json --x` | **分屏版** `<主题>-x-split/x-01-1.png …`：手机长图切成的分屏，内容一样全 |
 | X，想让人直接读文字 | `long.mjs content.json --x text` | **文字版** `<主题>-x/x-01-1.png …`：另写的以文字为主的一条 |
+| X、微博，把一套方法拆成几张编号的图 | `guide.mjs <目录>` | **图解手册** `guide/page-01.png …`：每张 940×4096（见第 3 节） |
 
 参数：`$ARGUMENTS`
 
 ## 0. 先确定输入
-- 输入是 `content.json`（改写稿）。只有文章、链接或视频时，先用 `article-fetch` / `video-transcript` 取原文，再用 `article-rewrite` 写 content.json。
+- 图解手册的输入是 `article.md`，不用改写稿，直接看第 3 节。
+- 其他长图的输入是 `content.json`（改写稿）。只有文章、链接或视频时，先用 `article-fetch` / `video-transcript` 取原文，再用 `article-rewrite` 写 content.json。
 - 工作目录和调用其他能力的方式：`../article2media/references/pipeline.md`。
 - 第一次使用先跑 `node ${CLAUDE_SKILL_DIR}/scripts/doctor.mjs`（Node 22+、Chrome）。
 
@@ -53,18 +55,38 @@ node ${CLAUDE_SKILL_DIR}/scripts/long.mjs --list                                
 ### 怎么选
 - 用户说发 X、要"X 版"，或原文是 X 链接、用户又没说只发微信 → 手机长图和 `--x` 一起出。
 - 用户说"文字为主""图太多" → `--x text`。
+- 原文是一套方法、教程或清单，用户要“图解手册”“一套编号的图” → 第 3 节。
 - 要在 X 上发单张能收藏的图 → `knowledge-cards`。
 
 发图提醒（交付时告诉用户）：用电脑网页发，或在手机 App「设置 → 数据使用」里打开「高质量图片上传」。图里有照片、视频截图时加 `--format jpeg`：默认的 PNG-8 会让照片出色带。
 
-## 3. 检查与修正
+## 3. 图解手册
+一套带编号的竖图，每张讲一个主题：大编号、一句判断、流程图、步骤、表格、可以抄走的句子。适合方法、教程、规则、工具用法；故事、访谈和新闻不适合，用手机长图或文字版。
+
+1. 先读 `${CLAUDE_SKILL_DIR}/references/guide-schema.md`，再看示例 `${CLAUDE_SKILL_DIR}/examples/guide/guide.json`。
+2. 读透 `article.md`，列出能单独成立的主题，一个主题一张，写成同目录的 `guide.json`。
+3. 检查，再出图：
+```bash
+node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs <目录> --check      # 只查内容：字段、原文摘录、数字
+node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs <目录>              # 出图 → <目录>/guide/
+node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs --blocks            # 列出积木；--icons 列出图标
+```
+4. 按报告改 `guide.json`，直到 0 个错误。然后逐张看图：线有没有连对，图注和图是不是一回事，有没有哪一块太空。
+
+- 大小固定 940×4096，正好是 X 保留的最长边，原图不会被缩小。`--scale 2` 出两倍大小，只适合自己存或打印，不要发 X。
+- X 手机 App 默认先显示 2048 的版本，字会偏小，读者点开后要选载入 4K 原图才最清楚。交付时把这点告诉用户。在意不放大就能读的，改用分屏版 `--x`。
+- 样式只有一套（米白底、红色编号），不用长图主题。
+- 流程图多半是你归纳的，不是原文的图。交付时说明哪些图是你画的。
+
+## 4. 检查与修正
 出图、发现问题、改 content.json、再出图，算一轮；通常 1–2 轮。只跑 check.mjs 不算。
 1. ✗（图内溢出、文字截断、元素重叠、图片加载失败）必须修：缩短图内文字、减少项目，或换一种图。⚠「末行只剩一个字」给那句话增减两三个字；⚠「页面过高」拆成两页。
 2. **亲眼看图**：用 Read 打开每张 PNG，看图能不能一眼看懂、图和图注是不是一回事、有没有哪节太空或太挤。
-3. 只改 `content.json`（写法见 `../article-rewrite/references/content-schema.md`、`figures.md`），然后重新渲染。不要手改 HTML。
+3. 只改 `content.json`（写法见 `../article-rewrite/references/content-schema.md`、`figures.md`）或 `guide.json`，然后重新渲染。不要手改 HTML。
 
-## 4. 交付
+## 5. 交付
 - 每张图的绝对路径，说清哪个目录发哪里；
-- 一行大纲（每页的 part）、用的主题和理由、怎么换：`--theme 名称` 不需要重写内容；
+- 一行大纲（每页的 part）、用的主题和理由、怎么换：`--theme 名称` 不需要重写内容（图解手册没有主题可换）；
+- 图解手册：`overview.jpg` 和每张 PNG 的路径、每张的标题、`caption.md` 里的发帖文案；
 - 出了 X 版时：张数和分帖（照渲染结果贴出），以及上面的发图提醒；
 - 需要用户留意的地方（未核对的数字、抓取不全的段落、剩下的提示）。

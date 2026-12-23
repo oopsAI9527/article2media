@@ -1,9 +1,9 @@
 ---
 name: article2media
-description: 把文章或视频做成中文视觉内容的总入口，三种成品：手机长图、X 长图（分屏版 / 文字版）、知识卡片（手写手绘的课堂笔记，或 16 种结构卡；手写 / 马克笔 / 黑板 / 精排）。把 5 个可单独使用的能力串起来：文章抓取、视频转文字、改写（总结）、长图、知识卡片。输入：X/Twitter 长文与线程、网页、微信公众号、本地 Markdown、粘贴的正文；抖音、YouTube、B 站链接、本地视频/音频、.srt/.vtt。另有批量处理、发布清单和发布数据记录。Use when the user gives an article, URL, long post, video link or file and wants it turned into 总结图, 长图, X 长图, 知识卡片, 课堂笔记, 手写笔记, 手写图解笔记, 小红书图文 — or wants several of them (一键、组合、全套、一稿多发) — e.g. "把这篇文章做成图", "做成长图和知识卡片", "把这个抖音视频做成小红书", "这几篇都做成 X 长图".
-argument-hint: <url|视频链接|文件|粘贴的正文> [长图|X|知识卡片] [--style 主题名|all] [--look pen|marker|chalk|print] [--ratio 3:4|4:5|1:1|9:16] [--illustrate] [--verify]
+description: 把文章或视频做成中文视觉内容的总入口，三种成品：手机长图（含一套编号竖图的图解手册）、X 长图（分屏版 / 文字版）、知识卡片（手写手绘的课堂笔记，或 16 种结构卡；手写 / 马克笔 / 黑板 / 精排）。把 5 个可单独使用的能力串起来：文章抓取、视频转文字、改写（总结）、长图、知识卡片。输入：X/Twitter 长文与线程、网页、微信公众号、本地 Markdown、粘贴的正文；抖音、YouTube、B 站链接、本地视频/音频、.srt/.vtt。另有批量处理、发布清单和发布数据记录。Use when the user gives an article, URL, long post, video link or file and wants it turned into 总结图, 长图, X 长图, 图解手册, 知识卡片, 课堂笔记, 手写笔记, 手写图解笔记, 小红书图文 — or wants several of them (一键、组合、全套、一稿多发) — e.g. "把这篇文章做成图", "做成长图和知识卡片", "把这个抖音视频做成小红书", "这几篇都做成 X 长图".
+argument-hint: <url|视频链接|文件|粘贴的正文> [长图|X|图解手册|知识卡片] [--style 主题名|all] [--look pen|marker|chalk|print] [--ratio 3:4|4:5|1:1|9:16] [--illustrate] [--verify]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/engine/scripts/doctor.mjs), Bash(node ${CLAUDE_SKILL_DIR}/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../article-fetch/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../video-transcript/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../article-rewrite/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../long-image/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../knowledge-cards/scripts/*)
-version: "3.0.0"
+version: "3.1.0"
 ---
 
 # article2media：推荐组合
@@ -17,7 +17,7 @@ version: "3.0.0"
 | `article-fetch` | 文章抓取 | X 长文 / 网页 / 公众号 / 本地文件 → `article.md` |
 | `video-transcript` | 视频转文字 | 抖音、YouTube、B 站、本地音视频、.srt/.vtt → `article.md`（逐字稿） |
 | `article-rewrite` | 改写（总结） | `article.md` → `content.json`（改写稿） |
-| `long-image` | 长图 | `content.json` → 手机长图；`--x` X 分屏版；`--x text` X 文字版 |
+| `long-image` | 长图 | `content.json` → 手机长图；`--x` X 分屏版；`--x text` X 文字版。`article.md` → `guide.json` → 图解手册 |
 | `knowledge-cards` | 知识卡片 | `article.md` → `cards.json` → 一组卡片、封面和发帖文案 |
 
 能力之间只通过工作目录里的文件交接；交接文件、怎么调用别的能力，都在 `references/pipeline.md`。**开始前先读它。**
@@ -28,6 +28,7 @@ version: "3.0.0"
 |---|---|---|
 | **手机长图**（默认） | 做成图、长图、总结图 | 取原文 → 改写 → 长图 |
 | **X 长图** | 发 X、推特、X 版 | 取原文 → 改写 → 长图 `--x`（要以文字为主时另写 X 稿，`--x text`） |
+| **图解手册** | 图解手册、图解指南、一套编号的教程图 | 取原文 → long-image 写 guide.json → 出图（不用改写稿） |
 | **知识卡片** | 知识卡片、手写笔记、手写图解、小红书图文、3:4、速查卡 | 取原文 → knowledge-cards 写 cards.json → 出图 |
 | **一稿多发** | 全套、长图和卡片都要 | 取原文 → 改写 → 手机长图 + `--x`；同一份原文 → 知识卡片 |
 | **视频转图文** | 这个视频做成长图 / 卡片 | 视频转文字 → 同上 |
@@ -43,7 +44,7 @@ version: "3.0.0"
 1. **环境检查**（本会话第一次）：`node ${CLAUDE_SKILL_DIR}/engine/scripts/doctor.mjs`。缺的是要用户自己安装的依赖时，把修复建议转告用户，然后停下；其他失败先自己排查、重试一次。出图报"字体没有加载"时，建议用户运行一次 `node ${CLAUDE_SKILL_DIR}/scripts/fonts.mjs`（约 65 MB，可加 `--mirror <主机>`）：这是下载，要用户同意再跑。知识卡片的手写字体随包分发，不用下载。
 2. **定组合**：按上表直接做，不用先确认。用户没说形式时出手机长图。
 3. **依次调用能力**：按 pipeline.md 第 2 节调用每个 skill，照它的 SKILL.md 做完、检查通过（✗ 全部修完），再进入下一步。所有能力用同一个工作目录。
-4. **已有的不重做**：同一篇已有 `content.json` / `cards.json` 时，换主题、换外观不重写内容。
+4. **已有的不重做**：同一篇已有 `content.json` / `cards.json` / `guide.json` 时，换主题、换外观不重写内容。
 5. **交付**，按产物分组：
    - 每个产物的绝对路径，说清哪个目录发哪里；
    - 用了哪个主题或外观（你选的就一句话说明理由），以及怎么换；
@@ -62,14 +63,14 @@ node ${CLAUDE_SKILL_DIR}/scripts/batch.mjs status 本周      # 从磁盘重新�
 node ${CLAUDE_SKILL_DIR}/scripts/batch.mjs checklist 本周   # 给做完的每一条写发布清单 publish.md
 ```
 
-1. **init**：`--spec` 按用户说的定（`long` 手机长图、`x` X 分屏版、`x-text` X 文字版、`cards[:比例]` 知识卡片；没说就是 `long`）。已抓过的链接自动跳过（`--refetch` 重抓），视频链接记为"待转写"，不会让整批失败。用户说了自己打算几点发，才写 `--schedule "xhs=周二 20:00"`；不要替用户编发布时间。
-2. **循环**：运行 `next` → 照它说的做这一步（改写用 `article-rewrite`，卡片内容用 `knowledge-cards` 写，出图用对应能力，检查的 ✗ 修完）→ 再运行 `next`。**一次只做一条内容**，做完一条再做下一条；主题没固定时每篇各自按 styles.md 选。
+1. **init**：`--spec` 按用户说的定（`long` 手机长图、`x` X 分屏版、`x-text` X 文字版、`guide` 图解手册、`cards[:比例]` 知识卡片；没说就是 `long`）。已抓过的链接自动跳过（`--refetch` 重抓），视频链接记为"待转写"，不会让整批失败。用户说了自己打算几点发，才写 `--schedule "xhs=周二 20:00"`；不要替用户编发布时间。
+2. **循环**：运行 `next` → 照它说的做这一步（改写用 `article-rewrite`，卡片内容用 `knowledge-cards` 写，手册内容用 `long-image` 写，出图用对应能力，检查的 ✗ 修完）→ 再运行 `next`。**一次只做一条内容**，做完一条再做下一条；主题没固定时每篇各自按 styles.md 选。
 3. **停下来问用户，不要自己决定**：`next` 末尾列出的"等用户确认"的条目——抓取失败（换链接、粘贴正文，或 `skip`）、正文偏短或疑似付费墙（看一眼 `article.md`，确认内容完整才 `confirm`，否则请用户粘贴正文）。其余条目照常做完，最后一起问，不要让一条坏链接卡住整批。
 4. **收尾**：`next` 显示"能做的都做完了"后运行 `checklist`，再运行 `status`，把看板（`article2media-out/batches/<批次>/queue.md`）的表格贴给用户：每条的产物路径、失败和跳过的原因、发布清单里的 ✗ / ⚠。
 
 ## 发布之后
 
-- **发布清单**：单篇也可以出，`node ${CLAUDE_SKILL_DIR}/scripts/batch.mjs checklist <工作目录>` 写 `publish.md`：每个平台按顺序上传哪些文件、标题候选（`cards.json` 和 `content.json` 的 `publish.titles`）、推荐文字、标签，以及平台硬性限制的 ✓ / ✗（小红书标题 ≤ 20、正文 ≤ 1000、图 ≤ 18；X 每帖图 ≤ 20）。有 ✗ 先改内容再出。
+- **发布清单**：单篇也可以出，`node ${CLAUDE_SKILL_DIR}/scripts/batch.mjs checklist <工作目录>` 写 `publish.md`：每个平台按顺序上传哪些文件、标题候选（`cards.json`、`guide.json` 和 `content.json` 的 `publish.titles`）、推荐文字、标签，以及平台硬性限制的 ✓ / ✗（小红书标题 ≤ 20、正文 ≤ 1000、图 ≤ 18；X 每帖图 ≤ 20）。有 ✗ 先改内容再出。
 - **记数据**：用户说"发了"或报数据时，记到这篇的工作目录里（`publish.json`）。发了什么（形式、主题或外观、张数、标题）脚本自己从产物里读，只有读错时才用 `--form / --theme / --title` 改；用户没给的数字不要填、不要估。
   ```bash
   node ${CLAUDE_SKILL_DIR}/scripts/stats.mjs add <工作目录> --platform xhs --url <链接> --views 1200 --likes 80 --saves 150 --comments 9 --shares 12 --follows 5

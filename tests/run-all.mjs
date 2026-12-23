@@ -19,7 +19,7 @@ const themes = arg('--themes') || (process.argv.includes('--quick') ? 'editorial
 // "all" is cut in groups so the matrix runs side by side too.
 const groups = themes === 'all' ? [0, 1, 2].map((g) => catalog.main.filter((_, i) => i % 3 === g).join(',')) : [themes];
 const parts = [
-  ['notes', 'parts/notes.mjs'], ['cards-1', 'parts/cards.mjs', '--half', '1'], ['cards-2', 'parts/cards.mjs', '--half', '2'], ['long', 'parts/long.mjs'],
+  ['notes', 'parts/notes.mjs'], ['cards-1', 'parts/cards.mjs', '--half', '1'], ['cards-2', 'parts/cards.mjs', '--half', '2'], ['long', 'parts/long.mjs'], ['guide', 'parts/guide.mjs'],
   ...groups.map((t, i) => [groups.length > 1 ? `matrix-${i + 1}` : 'matrix', 'parts/matrix.mjs', '--themes', t]),
   ['visual', 'visual.mjs'], ['transcript', 'parts/transcript.mjs'], ['batch', 'parts/batch.mjs'], ['source', 'parts/source.mjs'], ['skills', 'parts/skills.mjs'], ['unit', 'unit.mjs'],
 ].filter(([n]) => !arg('--only') || arg('--only').split(',').some((o) => n === o || n.startsWith(`${o}-`)));

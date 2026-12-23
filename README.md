@@ -6,7 +6,7 @@
 
 给 Claude Code 或 Codex 一个链接，拿回可以直接发布的中文图。
 
-[![version](https://img.shields.io/badge/version-3.0.0-1f6feb)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-3.1.0-1f6feb)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-2ea043)](LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A5%2022-339933)](#依赖)
 [![npm deps](https://img.shields.io/badge/npm%20dependencies-0-2ea043)](#工作原理)
@@ -21,6 +21,7 @@
 |---|---|---|
 | **[知识卡片](#知识卡片)** | 像学生听课记的笔记：手写、手绘、荧光笔、多色批注。也有 16 种整齐的结构卡 | 小红书、X、Instagram、朋友圈 |
 | **[手机长图](#长图)** | 1080 宽单栏，不用放大就能读，每节配图表 | 微信、朋友圈、微博 |
+| **[图解手册](#图解手册)**（长图的一种） | 一套带编号的竖图，每张讲一个主题，有流程图、步骤、表格和可以抄走的句子 | X、微博 |
 | **[X 长图](#x-长图)** | 切成 X 不会压缩的分屏，内容和手机长图一样全；另有以文字为主的版本 | X（推特） |
 
 原文可以是 X 长文和线程、网页、公众号文章、本地 Markdown，也可以是抖音、YouTube、B 站或本地的视频。
@@ -41,6 +42,7 @@ claude plugin install article2media@article2media
 | `/article2media <链接> 知识卡片` | 一组课堂笔记，附总览图和发帖文案 |
 | `/article2media <链接>` | 手机长图 |
 | `/article2media <链接> 发 X` | 手机长图和 X 分屏版 |
+| `/article2media <链接> 图解手册` | 一套带编号的竖图，附总览图和发帖文案 |
 | `/article2media <链接> 长图和知识卡片都要` | 一篇文章，两种成品 |
 | `/article2media <B 站链接> 知识卡片` | 先转逐字稿，再做卡片 |
 | `/article2media links.txt 批量，每篇出长图` | 逐篇做完，附发布清单 |
@@ -116,6 +118,18 @@ X 手机 App 默认只显示长边 2048 px 的版本。一张 1080×9000 的长�
 - **分屏版**：在内容块之间切开，每张 1080 宽、最高 2048，X 不再缩小。内容和手机长图一样全。
 - **文字版**：另写一份以文字为主的稿子，适合在时间线里直接读。标“原文”的段落会和文章逐字核对。
 
+### 图解手册
+
+把一套方法拆成几张编号的图，读者存下来按编号查。适合教程、规则和工具用法。
+
+<img src="docs/guide.jpg" width="560" alt="图解手册示例：两张带编号的竖图，有流程图、表格和步骤">
+
+- 每张固定 940×4096，正好是 X 保留的最长边，原图不会被缩小。X 手机 App 默认先显示较小的版本，点开载入原图最清楚。
+- 张数由内容决定。每张有一个流程图，再从步骤、表格、对照、数字、可抄走的句子里按内容选几块。
+- 每张都要附上依据的原文，脚本逐字核对。流程图通常是 Claude 归纳的，发布前请看一遍。
+
+写法见 [`guide-schema.md`](skills/long-image/references/guide-schema.md)，示例见 [`examples/guide`](skills/long-image/examples/guide/guide.json)。
+
 ## 批量、发布清单和数据
 
 - **批量**：一次给多个链接，自动抓取、排队，并记录每篇做到哪一步。
@@ -132,8 +146,9 @@ flowchart LR
   F & T --> A["article.md"]
   A --> RW["article-rewrite<br/>→ content.json"]
   RW --> LI["long-image<br/>手机长图 · X 分屏版 · X 文字版"]
+  A --> GU["long-image<br/>→ guide.json → 图解手册"]
   A --> KC["knowledge-cards<br/>→ cards.json → 卡片"]
-  LI & KC --> QA["自动验收<br/>不合格即非零退出"]
+  LI & GU & KC --> QA["自动验收<br/>不合格即非零退出"]
   QA --> PB["发布清单 publish.md<br/>发布数据 → 报告"]
 ```
 
@@ -198,7 +213,7 @@ rsync -a ~/code/article2media/skills/ ~/.agents/skills/     # Codex
 
 ### 从 2.x 升级
 
-3.0 只保留上面三种成品，去掉了公众号排版、口播视频、全文翻译、白板、漫画和原文排版。还要用它们，请留在 [v2.5.0](https://github.com/threerocks/article2media/tree/v2.5.0)。
+3.0 只保留长图、X 长图和知识卡片，去掉了公众号排版、口播视频、全文翻译、白板、漫画和原文排版。还要用它们，请留在 [v2.5.0](https://github.com/threerocks/article2media/tree/v2.5.0)。
 
 - 用插件安装的，更新即可。
 - 手动安装的，请自己删掉这 6 个旧目录：`article-comic`、`article-translate`、`explainer-video`、`image-cards`、`logic-whiteboard`、`wechat-layout`。
@@ -217,6 +232,7 @@ node $K/article-rewrite/scripts/check.mjs <slug>/content.json                   
 node $K/article-rewrite/scripts/illustrate.mjs <slug>/content.json              # AI 插画
 node $K/long-image/scripts/long.mjs <slug>/content.json --theme quiet           # 手机长图；--list 列出主题
 node $K/long-image/scripts/long.mjs <slug>/content.json --x                     # X 分屏版；--x text 文字版
+node $K/long-image/scripts/guide.mjs <slug>                                     # 图解手册；--blocks 列出积木
 node $K/knowledge-cards/scripts/cards.mjs --types                               # 列出卡型、外观和小图
 node $K/knowledge-cards/scripts/cards.mjs <slug> --check                        # 只检查 cards.json
 node $K/knowledge-cards/scripts/cards.mjs <slug> --look marker --ratio 4:5      # 出图
@@ -240,7 +256,7 @@ node tests/run-all.mjs --only cards-1,long      # 只跑其中几组
 node tests/visual.mjs                           # 和 tests/baseline/ 逐像素对比（需要本地字体）
 node tests/eval-score.mjs <目录> --ref <目录>    # 换模型回归（流程见 tests/model-eval.md）
 node tests/theme-sheet.mjs                      # 重新生成 docs/themes.jpg
-node tests/showcase.mjs                         # 重新生成 docs/ 里的 showcase、notes、cards 三张图
+node tests/showcase.mjs                         # 重新生成 docs/ 里的 showcase、notes、cards、guide 四张图
 claude plugin validate .
 ```
 
@@ -253,6 +269,7 @@ claude plugin validate .
 **article2media** is a set of open-source Claude Code / Codex skills (also a Claude Code plugin) that turns one article or video into Chinese knowledge images people save and share. Three outputs:
 
 - **Phone long image**: 1080 px single column with charts and data panels, in 13 themes.
+- **Illustrated manual** (a kind of long image): a numbered set of 940 × 4096 sheets, one topic each, with a flow diagram, steps, tables and lines to copy.
 - **X long image**: `--x` cuts the phone pages between blocks into 1080-wide strips at most 2048 px tall, so X never downsizes them; `--x text` is a text-first piece with quotes checked word for word against the article.
 - **Knowledge cards**: by default, a page of handwritten **lecture notes** — highlighter, margin remarks, hand-drawn figures and sticky notes, with one pen colour for each voice (source, key point, own words, example, question). Or 16 structured card types chosen by the structure of the knowledge (steps, comparison, checklist, lookup table, decision tree, matrix, formula, template, …). Looks: pen on notebook paper, marker, chalkboard, and print for structured cards; four ratios. Every card names the passage it is based on, and the passage is checked against the source.
 

@@ -11,7 +11,7 @@ A skills repository and Claude Code plugin (`.claude-plugin/`, `"skills": "./ski
 | `article-fetch` | fetch an article | URL / file → `article.md` |
 | `video-transcript` | video → transcript | link / media / .srt → `article.md` + `transcript/` |
 | `article-rewrite` | rewrite (summary) | `article.md` → `content.json` |
-| `long-image` | long images | `content.json` → phone pages; `--x` split strips; `--x text` text-first piece |
+| `long-image` | long images | `content.json` → phone pages; `--x` split strips; `--x text` text-first piece; `article.md` → `guide.json` (model writes) → illustrated manual |
 | `knowledge-cards` | knowledge cards | `article.md` → `cards.json` (model writes) → cards, overview, caption |
 | `article2media` | entry + shared engine | combos, batch, publish checklist, stats; `engine/` holds all code, layouts, themes, fonts |
 
@@ -27,8 +27,8 @@ article2media/
 │   │   ├── scripts/             # wrappers: stats.mjs, batch.mjs, fonts.mjs
 │   │   ├── references/          # pipeline.md (handoff files, calling siblings), styles.md (theme choice)
 │   │   └── engine/
-│   │       ├── scripts/         # Node 22 CLIs, zero npm deps: fetch, render (long images), cards, illustrate, doctor, batch, stats, fonts; lib/ (lib/cards/, lib/media/)
-│   │       ├── layouts/         # components, long, long-mobile, long-x, cards
+│   │       ├── scripts/         # Node 22 CLIs, zero npm deps: fetch, render (long images), cards, guide (illustrated manual), illustrate, doctor, batch, stats, fonts; lib/ (lib/cards/, lib/guide/, lib/media/)
+│   │       ├── layouts/         # components, long, long-mobile, long-x, guide, cards
 │   │       ├── themes/          # first-line comment = name | description; catalog.json = 13 main + 9 legacy; illustration-styles.json
 │   │       └── assets/card-fonts/  # bundled OFL handwriting fonts (GB2312 subsets)
 │   └── <capability>/            # SKILL.md, agents/openai.yaml, references/, scripts/ (thin wrappers), examples/ (fixtures used by tests and as model examples)
@@ -42,6 +42,7 @@ article2media/
 - **Skills share one engine, hand off through files.** Every capability's `scripts/*.mjs` is a ~10-line wrapper that locates `../../article2media/engine/scripts/` (or `$ARTICLE2MEDIA_ENGINE`), sets `A2M_CLI` (its name for usage text), then imports the engine script. Skills never import each other. Installing a capability without `article2media` next to it fails with a clear message (tested).
 - **Knowledge cards** (`cards.mjs`, `lib/cards/`): two kinds of card. **Lecture notes** (`notes`, the default for 知识卡片; `lib/cards/notebook.mjs`): a page of blocks, each written in the pen of who is speaking (black = the source, red = important, blue = own words, green = example, pencil = question), with inline marks and five hand-drawn figures; blocks snap to the ruled lines (`snap()`), paper defaults to `leaf`, never the print look. **Structured cards**: `schema.mjs` holds the 16 types (the shape of the knowledge, not a decoration), their required fields and the checks against `article.md` (every card's `excerpt` word for word, unsourced numbers). `layout.mjs` writes markup that only says what a thing is (`data-box`, `data-ring`, `data-ul`, `data-hl`, arrows, doodles); `hand.js` runs in the page, splits text into characters, varies each one, draws every stroke as SVG in the look's pen, scales type to fill the card (`--k`), and reports overflow. Looks: pen (6 papers), marker, chalk, print (a long-image theme, no wobble). Randomness is seeded, so a re-render is identical.
 - **X versions.** X shrinks every picture to a 4096 px long side and its phone app shows a 2048 px version by default, so a phone page arrives unreadable. `--x` cuts the phone pages into 1080-wide strips ≤ 2048 px (`X_SPLIT` in `lib/x-strips.mjs`) → `<theme>-x-split/`. `--x text` lays out content.json's `x` (`{kind, title?, intro?, blocks[], footnote?}`) as one column (`buildX`, `layouts/long-x.css`) → `<theme>-x/`; quotes are checked word for word by `xVerbatimChecks`. `measureCuts` finds gaps by ink (text, backgrounds, borders — not box edges) and prefers section boundaries; `planStrips` (pure, DP) picks the cuts; `groupPosts` packs strips into ≤ 20-picture posts. Strips are PNG-8 (needs ffmpeg).
+- **Illustrated manual** (图解手册, `guide.mjs`, `lib/guide/`): a form of long image, not a fourth output. `guide.json` → numbered sheets of exactly 940 × 4096 (`PAGE`; the longest side X keeps). The skeleton is fixed; `BLOCKS` in `schema.mjs` lists the 11 block kinds. `draw()` in `layout.mjs` runs in the page: it fits the type size to the height within a narrow range, spreads the rest between sections, draws the flow's connectors as SVG and reports overflow. One look, no themes.
 - **Old names are read, not written.** `workdir.mjs` still recognises output folders and publish records of removed forms, so stats keep working; `batch.mjs` skips removed specs in old queues with a notice.
 - **Batch and feedback live in the entry skill.** `batch.mjs` fetches links, keeps `article2media-out/batches/<name>/queue.json` + `queue.md`, and recomputes every status from disk; writing stays model work. `batch.mjs checklist` writes `publish.md`. `stats.mjs` records posts and metric snapshots in `<workdir>/publish.json` and aggregates them; groups with n<5 are marked 样本不足.
 - **A rewrite is checked against its article** (`lib/source-check.mjs`): numbers the article never states, first-person headlines, unused article pictures, coverage. All are ⚠ — tested models drive every ⚠ to 0, so a requirement that matters belongs in a check, not only in prose.
@@ -71,7 +72,7 @@ node tests/run-all.mjs --themes quiet     # the matrix for some themes (new them
 node tests/visual.mjs [--update]          # pixel regression against tests/baseline/ (needs local fonts)
 node tests/eval-score.mjs <dir> --ref <dir>   # score a model's 改写 → 手机长图 run (see tests/model-eval.md)
 node tests/theme-sheet.mjs                # regenerate docs/themes.jpg
-node tests/showcase.mjs                   # regenerate docs/{showcase,notes,cards}.jpg
+node tests/showcase.mjs                   # regenerate docs/{showcase,notes,cards,guide}.jpg
 claude plugin validate .
 ```
 
