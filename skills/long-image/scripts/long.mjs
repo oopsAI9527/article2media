@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// long-image · Long images: content.json → magazine pages; article.md → verbatim long image.
+// long-image · content.json → phone long image (手机版), X split strips (--x) and X text draft (--x text).
 // Runs the shared engine (skills/article2media/engine), installed together with the article2media skill.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -9,5 +9,4 @@ if (!fs.existsSync(new URL('render.mjs', engine))) {
   process.exit(2);
 }
 process.env.A2M_CLI = 'long.mjs';
-process.argv.splice(2, 0, '--layout', 'long');
 await import(new URL('render.mjs', engine));

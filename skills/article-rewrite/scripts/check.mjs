@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// article-rewrite · Validate a content.json (改写稿); add --ratio 3:4 etc. to check card limits too.
+// article-rewrite · Validate a content.json (改写稿); add --x text to check the X draft in it.
 // Runs the shared engine (skills/article2media/engine), installed together with the article2media skill.
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';

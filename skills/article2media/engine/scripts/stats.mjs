@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import {
-  PLATFORMS, METRICS, FORMS, platformId, readJson, today, isDate, scanOutputs, pickOutput, coverStyleOf, titleFor,
+  PLATFORMS, METRICS, FORMS, platformId, readJson, today, isDate, scanOutputs, pickOutput, titleFor,
   readPublish, writePublish, publishFile, latestSnapshot,
 } from './lib/workdir.mjs';
 
@@ -72,7 +72,7 @@ function workDir(t) {
 }
 
 // ---------- add ----------
-async function add() {
+function add() {
   const dir = workDir(target);
   const platform = platformId(opt.platform);
   if (!platform) die(`--platform 必填，可用：${Object.entries(PLATFORMS).map(([k, v]) => `${k}（${v}）`).join('、')}`, 2);
@@ -114,9 +114,9 @@ async function add() {
     post = {
       id: `${platform}-${n}`, platform, url: opt.url || '', published_at: opt.published || today(),
       form, theme: opt.theme || output?.theme || null,
-      cover: opt.cover || (form === 'cards' ? await coverStyleOf(content) : null),
+      cover: opt.cover || null,
       ratio: opt.ratio || output?.ratio || null,
-      count: opt.count ? Number(opt.count) : output && !['wechat', 'video'].includes(output.form) ? output.count : null,
+      count: opt.count ? Number(opt.count) : output?.count ?? null,
       title: opt.title || titleFor(dir, content, platform, output) || '',
       output: output?.name || null,
       snapshots: [],
@@ -263,14 +263,14 @@ function report() {
     '## 分平台', '',
     ...Object.entries(out.by_platform).sort((a, b) => b[1].n - a[1].n).flatMap(([p, g]) => [
       `### ${pName(p)}（${g.n} 条${g.n < MIN_N ? `，样本不足` : ''}）`, '',
-      ...table('主题', g.theme), '',
+      ...table('主题 / 外观', g.theme), '',
       ...(g.cover.length ? [...table('封面版式', g.cover), ''] : []),
       ...(g.form.length > 1 ? [...table('形式', g.form, fName), ''] : []),
     ]),
     '## 全部平台', '',
     ...table('平台', out.overall.platform, pName), '',
     ...table('形式', out.overall.form, fName), '',
-    ...table('主题', out.overall.theme), '',
+    ...table('主题 / 外观', out.overall.theme), '',
     ...(out.overall.cover.length ? [...table('封面版式', out.overall.cover), ''] : []),
     '## 明细', '',
     '| 内容 | 平台 | 发布 | 形式 | 主题 | 封面 | 标题 | 快照 | 最新数据 | 收藏率 | 互动率 |', '|---|---|---|---|---|---|---|---|---|---|---|',
@@ -288,7 +288,7 @@ function report() {
   }
 }
 
-if (cmd === 'add') await add();
+if (cmd === 'add') add();
 else if (cmd === 'list') list();
 else if (cmd === 'report') report();
 else { console.error(`✗ 未知命令 "${cmd}"\n\n${USAGE}`); process.exit(2); }

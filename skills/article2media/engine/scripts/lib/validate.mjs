@@ -1,7 +1,6 @@
 // Validate content.json. Errors block rendering; warnings are advisory (mostly length limits).
 import { vlen, plain } from './markup.mjs';
 import { FIGURE_TYPES } from './figures.mjs';
-import { planCards, ratioSpec, xhsLen, COVER_STYLES, CARD_STYLES } from './layout-card.mjs';
 import { validatePublishTitles } from './workdir.mjs';
 import { X_KINDS, xBlockType } from './layout-long.mjs';
 
@@ -24,7 +23,7 @@ const LIMITS = {
   stageItem: 34,
 };
 
-export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) {
+export function validate(c, { x = false } = {}) {
   const errors = [];
   const warnings = [];
   const err = (p, m) => errors.push(`${p}: ${m}`);
@@ -46,12 +45,12 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
   if (c.lang && !['zh', 'en'].includes(c.lang)) err('lang', '只能是 zh 或 en');
   const okTheme = (t) => typeof t === 'string' && /^[\w-]+$/.test(t);
   if (c.theme !== undefined && !(okTheme(c.theme) || (c.theme && typeof c.theme === 'object' && Object.entries(c.theme).every(([k, v]) => ['long', 'cards', 'wechat'].includes(k) && okTheme(v))))) {
-    err('theme', 'theme 必须是主题名（如 "editorial"），或 {"long": "…", "cards": "…", "wechat": "…"}');
+    err('theme', 'theme 必须是主题名，如 "editorial"');
   }
   if (!c.source) warn('source', '缺少原文信息，页脚将没有来源行');
   // An X-only piece (content.json with "x" and no pages) is just the X draft.
   if (x && c.pages === undefined && c.x !== undefined) { validateX(c.x); return { errors, warnings, info }; }
-  if (c.pages === undefined && c.x !== undefined) { err('pages', '这份 content.json 只有 X 稿（x），只能出 X 版（--x）；要出手机长图、卡片，先写 pages'); return { errors, warnings, info }; }
+  if (c.pages === undefined && c.x !== undefined) { err('pages', '这份 content.json 只有 X 稿（x），只能出 X 文字版（--x text）；要出手机长图或分屏版，先写 pages'); return { errors, warnings, info }; }
   if (!arr('pages', c.pages, 1, 'pages ')) return { errors, warnings, info };
 
   c.pages.forEach((pg, pi) => {
@@ -117,12 +116,12 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
     if (cvIll?.aspect && !ASPECTS.includes(cvIll.aspect)) err('cover.illustration.aspect', `aspect 只能是 ${ASPECTS.join(' / ')}`);
   }
 
-  // ---- X version draft (long.mjs --x): text first, written for the kind of piece ----
+  // ---- X text draft (long.mjs --x text): text first, written for the kind of piece ----
   if (c.x !== undefined || x) validateX(c.x);
   function validateX(d) {
     const P = 'x';
     if (!d || typeof d !== 'object' || Array.isArray(d)) {
-      err(P, 'X 版要 content.json 里的 "x"：先判断内容类型，再按类型写一份以文字为主的 X 稿（见 content-schema.md「X 版」）；只要手机版切条，用 --x full');
+      err(P, 'X 文字版要 content.json 里的 "x"：先判断内容类型，再按类型写一份以文字为主的 X 稿（见 content-schema.md「X 文字版」）；手机长图切分屏用 --x');
       return;
     }
     const kinds = Object.keys(X_KINDS);
@@ -176,7 +175,7 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
       else if (k === 'figure') { figs++; checkFigure(v, `${B}.figure`); }
     });
     if (xBlockType(d.blocks.at(-1))[0] === 'h') warn(`${P}.blocks`, '最后一块是小标题，下面没有内容');
-    if (figs > 2) warn(`${P}.blocks`, `X 版以文字为主，现在有 ${figs} 张图：只留文字说不清的一两张`);
+    if (figs > 2) warn(`${P}.blocks`, `X 文字版以文字为主，现在有 ${figs} 张图：只留文字说不清的一两张`);
     else if (figs && ['story', 'news'].includes(d.kind)) warn(`${P}.blocks`, `${d.kind === 'story' ? '故事' : '新闻'}用不上图：原文和短评就够了，把图删掉`);
     if (d.kind === 'story' && total && quoted / total < 0.4) {
       warn(`${P}.blocks`, `故事以原文为主：原文节选只占 ${Math.round((quoted / total) * 100)}%，写到 40% 以上——情节用当事人的原话讲，短评只点一句`);
@@ -229,94 +228,12 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
     }
   }
 
-  // ---- 3:4 card layout (小红书) ----
-  if (layout === 'card') {
-    const spec = ratioSpec(ratio);
-    const plan = planCards(c, ratio);
-    // Checklist stages are packed optimistically and re-packed after measuring, so the real count can be one higher.
-    const most = planCards(c, ratio, Math.round(spec.budget * 0.06)).length;
-    info.cards = plan.length;
-    info.cardsMax = Math.max(most, plan.length);
-    if (spec.limit && plan.length > spec.limit) {
-      err('cards', `将生成 ${plan.length} 张卡片，超过 ${spec.name} 单篇上限 ${spec.limit} 张：给次要的节加 "card": {"mode": "skip"}，或少用 split`);
-    } else if (spec.limit && info.cardsMax > spec.limit) {
-      warn('cards', `预计 ${plan.length} 张，但清单分页后可能变成 ${info.cardsMax} 张，超过 ${spec.name} 上限 ${spec.limit} 张：先 skip 一节次要的，留出余量`);
-    }
-    const cover = c.cover || {};
-    String(cover.title || c.title || '').split('\n').forEach((l, i) => len(`cover.title 第 ${i + 1} 行`, l, 10, '封面标题'));
-    // Cover layout and the data it needs.
-    if (cover.style !== undefined && !COVER_STYLES.includes(cover.style)) err('cover.style', `封面版式只能是 ${COVER_STYLES.join(' / ')}`);
-    if (cover.style === 'number' && !cover.number?.value) err('cover.number', 'style 为 number 时需要 cover.number: {"value": "413", "unit": "个文件", "label": "一句解释"}');
-    if (cover.style === 'versus' && !(cover.versus?.left?.value && cover.versus?.right?.value)) err('cover.versus', 'style 为 versus 时需要 cover.versus: {"left": {"label", "value", "note"}, "right": {…}}');
-    if (cover.style === 'image' && !cover.illustration) err('cover.illustration', 'style 为 image 时需要封面插画 cover.illustration');
-    len('cover.number.value', cover.number?.value, 5, '封面大数字');
-    len('cover.number.label', cover.number?.label, 24, '封面数字说明');
-    for (const side of ['left', 'right']) {
-      len(`cover.versus.${side}.value`, cover.versus?.[side]?.value, 4, '对比数值');
-      len(`cover.versus.${side}.note`, cover.versus?.[side]?.note, 20, '对比说明');
-    }
-    (cover.points || []).slice(0, 4).forEach((t, i) => len(`cover.points[${i}]`, t, 12, '封面要点（hook 版式显示前 4 条）'));
-    len('cover.subtitle', cover.subtitle, 60, '封面副标题');
-    (cover.points || []).forEach((t, i) => len(`cover.points[${i}]`, t, 16, '封面要点'));
-    if (!c.xhs) warn('xhs', '没有小红书文案（xhs.title / caption / tags），caption.md 会用自动摘要');
-    if (!(c.publish?.titles?.xhs || []).length) warn('publish.titles', '没有备选标题：写 "publish": {"titles": {"xhs": ["…", "…", "…"]}}，3 个角度不同的（给结果、给数字、点反常识），发布清单会列出来让用户挑');
-    else {
-      if (xhsLen(c.xhs.title) > 20) err('xhs.title', `小红书标题最多 20 个字符（字母、空格也算），当前 ${xhsLen(c.xhs.title)} 个`);
-      if ((c.xhs.caption || '').length > 1000) err('xhs.caption', `正文最多 1000 字，当前 ${c.xhs.caption.length} 字`);
-      if ((c.xhs.tags || []).length > 10) warn('xhs.tags', '话题标签建议不超过 10 个');
-    }
-    c.pages.forEach((pg, pi) => (pg.sections || []).forEach((s, si) => {
-      const S = `pages[${pi}].sections[${si}].card`;
-      const cd = s.card;
-      if (!cd) {
-        len(`pages[${pi}].sections[${si}].paragraphs[0]（卡片默认正文）`, s.paragraphs?.[0], 90, '卡片正文');
-        return;
-      }
-      if (cd.mode && !['single', 'split', 'skip'].includes(cd.mode)) err(`${S}.mode`, 'mode 只能是 single / split / skip');
-      if (cd.style !== undefined) {
-        if (!CARD_STYLES.includes(cd.style)) err(`${S}.style`, `整页卡型只能是 ${CARD_STYLES.join(' / ')}`);
-        else if (cd.style === 'quote' && !(cd.quote || s.takeaway)) err(`${S}.style`, 'quote 卡需要 card.quote 或这一节的 takeaway');
-        else if (cd.style === 'number' && !cd.number?.value) err(`${S}.number`, 'number 卡需要 card.number: {"value": "413", "unit": "个文件", "label": "一句解释"}');
-        else if (cd.style === 'image' && !(s.figures || []).length) err(`${S}.style`, 'image 卡需要这一节有图（figures）');
-        len(`${S}.quote`, cd.style === 'quote' ? cd.quote || s.takeaway : '', 26, '整页金句');
-        // A full card without split replaces the section's card: its figure and panel never reach the carousel.
-        if ((cd.style === 'quote' || cd.style === 'number') && cd.mode !== 'split' && s.panel) {
-          warn(`${S}.style`, `整页卡会替换这一节的卡片，这一节的面板（${plain(s.panel.title || '').slice(0, 12)}）和图都不会出现在卡片上：做法在别的卡上讲过就保留；没讲过就写 "mode": "split"，整页卡后面再接一张正常的卡`);
-        }
-        len(`${S}.number.value`, cd.number?.value, 5, '整页大数字');
-        len(`${S}.number.label`, cd.number?.label, 24, '数字说明');
-      }
-      if (cd.figure !== undefined && cd.figure !== 'none' && !(Number.isInteger(cd.figure) && (s.figures || [])[cd.figure])) err(`${S}.figure`, 'figure 必须是已有图的下标（0 或 1）或 "none"');
-      len(`${S}.text`, cd.text ?? s.paragraphs?.[0], 90, '卡片正文');
-      (cd.bullets || []).forEach((t, i) => len(`${S}.bullets[${i}]`, t, 26, '卡片要点'));
-    }));
-  }
-
   // publish.titles: per-platform title candidates for the publish checklist (same rule as batch.mjs checklist)
   if (c.publish !== undefined) {
     const r = validatePublishTitles(c);
     errors.push(...(r.errors || []));
     warnings.push(...(r.warnings || []));
   }
-
-  // Optional fields for cover variants and the lighter forms
-  if (c.cover?.alts !== undefined) {
-    if (!Array.isArray(c.cover.alts) || c.cover.alts.some((a) => !a || typeof a !== 'object')) err('cover.alts', '封面备选要写成数组，每项是要替换的封面字段，例如 [{"title": "…", "style": "number"}]');
-    else c.cover.alts.forEach((a, i) => {
-      if (a.style !== undefined && !COVER_STYLES.includes(a.style)) err(`cover.alts[${i}].style`, `封面版式只能是 ${COVER_STYLES.join(' / ')}`);
-      String(a.title || '').split('\n').forEach((l, j) => len(`cover.alts[${i}].title 第 ${j + 1} 行`, l, 10, '封面标题'));
-    });
-    if ((c.cover.alts || []).length > 4) warn('cover.alts', '封面备选建议不超过 4 个：挑差别大的写');
-  }
-  if (c.qa !== undefined) {
-    if (!Array.isArray(c.qa) || c.qa.some((p) => !isStr(p?.q) || !isStr(p?.a))) err('qa', '问答要写成 [{"q": "问题", "a": "回答"}, …]，问题和回答都不能为空');
-    else c.qa.forEach((p, i) => { len(`qa[${i}].q`, p.q, 24, '问题'); len(`qa[${i}].a`, p.a, 70, '回答'); });
-  }
-  if (c.quotes !== undefined) {
-    if (!Array.isArray(c.quotes)) err('quotes', '金句要写成数组：["一句话", {"text": "一句话", "by": "谁说的"}]');
-    else c.quotes.forEach((q, i) => len(`quotes[${i}]`, typeof q === 'string' ? q : q?.text, 26, '金句'));
-  }
-  (c.onepage?.points || []).forEach((p, i) => len(`onepage.points[${i}]`, typeof p === 'string' ? p : p?.text, 30, '一页看完的要点'));
 
   // Depth: panels and figures are where a summary carries more than its headings.
   const std = c.pages.flatMap((pg) => pg.sections || []).filter((s) => s.kind !== 'checklist');
@@ -334,10 +251,6 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
     const name = `「${plain(s.heading).replace(/\n/g, '')}」`;
     const paras = (s.paragraphs || []).reduce((a, p) => a + vlen(p), 0);
     if (paras < 100) warn(name, `正文只有约 ${Math.round(paras)} 字，偏薄：写两段（每段 60–90 字），第一段讲作者的做法或观点，第二段讲理由、条件或例子`);
-    const ct = s.card?.text ?? s.paragraphs?.[0];
-    if (layout === 'card' && !s.card?.style && s.card?.mode !== 'skip' && ct && vlen(ct) < 55) {
-      warn(`${name}.card`, `卡片正文只有约 ${Math.round(vlen(ct))} 字，读者带不走做法：写到 60–90 字，讲清怎么做（步骤、条件、例子、数字），不要只重复标题`);
-    }
   });
 
   // The same sentence twice in one set reads as filler.
@@ -353,8 +266,6 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
   std.forEach((s, i) => {
     const w = `第 ${i + 1} 节`;
     say(`${w}.takeaway`, s.takeaway);
-    say(`${w}.card.quote`, s.card?.quote);
-    say(`${w}.card.number.label`, s.card?.number?.label);
   });
   say('cover.summary', c.cover?.summary);
 
@@ -365,33 +276,6 @@ export function validate(c, { layout = 'long', ratio = '3:4', x = false } = {}) 
       warn(where, '写了制作过程（没抓到什么、删了推广）：图里只写来源和"编者整理了什么"，制作说明放在交付回复里');
     }
     if (where !== 'footnote' && typeof t === 'string' && /来源[:：]/.test(t)) warn(where, '收束句里混进了来源：来源只写在页脚 footnote');
-  }
-
-  // A full-card variant every 3–4 cards; a long carousel of identical cards reads flat.
-  if (layout === 'card') {
-    const secs = std.filter((s) => s.card?.mode !== 'skip');
-    const styled = secs.filter((s) => s.card?.style).length;
-    const want = Math.round(secs.length / 3.5);
-    if (secs.length >= 5 && styled < want) {
-      warn('cards', `${secs.length} 张内容卡里只有 ${styled} 张整页卡，建议 ${want} 张：每 3–4 张安排一张（"card": {"style": "quote"} 金句，或 "number" 大数字、"image" 整页图），选这一节本身就有那句话、那个数字的`);
-    }
-    // A big number has to answer its own heading ("每 30 分钟巡检" over "200+" reads as a mismatch).
-    secs.filter((s) => s.card?.style === 'number' && s.card.number?.value).forEach((s) => {
-      const h = plain(s.heading);
-      const hn = h.match(/\d[\d,.]*/g) || [];
-      const v = String(s.card.number.value).replace(/,/g, '');
-      if (hn.length && !hn.some((n) => v.includes(n.replace(/,/g, '')))) {
-        warn(`「${h.replace(/\n/g, '')}」.card.number`, `标题说的是 ${hn.join('、')}，大数字却是 ${s.card.number.value}：大数字要回答这一节的标题。换成标题里的数字，或把标题改成讲这个数字`);
-      }
-    });
-  }
-
-  // ---- 公众号 ----
-  if (layout === 'wechat') {
-    const w = c.wechat || {};
-    if (w.title && String(w.title).length > 64) err('wechat.title', `公众号标题最多 64 字，当前 ${String(w.title).length} 字`);
-    if (w.digest && String(w.digest).length > 120) err('wechat.digest', `公众号摘要最多 120 字，当前 ${String(w.digest).length} 字`);
-    if (!w.title || !w.digest) warn('wechat', '没有写 wechat.title / wechat.digest，会用大标题和第一页导语自动生成');
   }
 
   return { errors, warnings, info };

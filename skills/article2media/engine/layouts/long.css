@@ -1,4 +1,4 @@
-/* Layout: long — magazine-style tall page, 1200 CSS px wide. Loaded after components.css. */
+/* Layout: long — the parts of a long page. long-mobile.css, loaded after it, sets the phone width and one column. */
 
 body { width: 1200px; }
 

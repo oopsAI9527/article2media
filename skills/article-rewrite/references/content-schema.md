@@ -20,7 +20,7 @@
 ```jsonc
 {
   "lang": "zh",                       // zh | en，影响"第 1 / 3 页""图 1A"等界面文字
-  "theme": "editorial",               // 主题名，或 {"long": "…", "cards": "…", "wechat": "…"} 分别指定。用户没指定时由你按 styles.md 来选；--theme 会覆盖它
+  "theme": "editorial",               // 主题名。用户没指定时由你按 styles.md 来选；--theme 会覆盖它
   "title": "DAN KOE：2027 年\n最赚钱的 AI 生意",  // 每页顶部大标题，建议 2 行，每行 ≤ 12 个汉字
   "series": "实战手册 · 创作者经济",      // 页眉左侧的栏目名（可选）
   "source": {                          // 原文信息，用于页脚来源行
@@ -48,7 +48,7 @@
 
 ## Section（kind: "standard"，默认）
 
-左栏是文字，右栏是两张图加一个数据面板。
+从上到下是文字、两张图和一个数据面板。
 
 ```jsonc
 {
@@ -64,7 +64,7 @@
 
 ## Section（kind: "checklist"）
 
-整页宽度的阶段清单，适合"行动清单 / 执行步骤"，通常放在最后一页的最后一节。
+整节都是阶段清单，适合"行动清单 / 执行步骤"，通常放在最后一页的最后一节。
 
 ```jsonc
 {
@@ -72,7 +72,7 @@
   "label": "执行",
   "heading": "创始人执行清单",
   "paragraphs": ["按实际执行顺序排列。**从上往下做；事情真做完了才打勾。**"],
-  "stages": [                          // 2–6 个阶段，两列排布
+  "stages": [                          // 2–6 个阶段
     { "label": "第 1 阶段", "title": "定下打法",
       "items": ["选一个：做你自己的品牌，或做别人的创意团队。", "…"],   // 每个阶段 2–5 条，每条 ≤ 30 字
       "done": "你能用两句话说清它为谁而做、为什么是你。" }               // "做完的标准"，≤ 30 字
@@ -115,38 +115,9 @@
 - `note`：图内底部的小字（数据来源、单位、"示意图"等），≤ 20 字，可选。
 - 其余字段按类型而定。
 
-## 卡片专用字段（可选）
+## X 文字版（可选）
 
-只影响卡片（image-cards，`--ratio 3:4 / 4:5 / 1:1 / 9:16`），长图会忽略它们。写法和取舍见 `../../image-cards/references/xhs-guide.md`。
-
-```jsonc
-{
-  "cover": { "style": "hook|number|versus|quote|image|toc", "title": "…", "kicker": "…", "subtitle": "…", "points": ["…"],
-             "number": { "value": "413", "unit": "个文件", "label": "…" },             // style: number
-             "versus": { "left": { "label": "…", "value": "…", "note": "…" }, "right": { "…": "…" } },   // style: versus
-             "by": "…", "summary": "…", "cta": "…" },
-  "xhs": { "title": "≤ 20 字", "caption": "≤ 1000 字", "tags": ["…"] },
-  "pages": [{ "sections": [{
-    "…": "…",
-    "card": { "mode": "single|split|skip", "text": "…", "bullets": ["…"], "figure": 0, "panel": false,
-              "style": "quote|number|image", "quote": "…", "number": { "value": "…", "unit": "…", "label": "…" } }   // 整页卡型，给一组图做节奏
-  }] }]
-}
-```
-
-封面备选、轻量形态和期号（都可选，写法见 xhs-guide 第 2.5 节）：
-
-```jsonc
-"issue": 12,                                             // 期号，页眉和封面显示"第 12 期"
-"cover": { "…": "…", "alts": [{ "title": "…" }, { "style": "number", "number": { "…": "…" } }] },   // --covers 时逐个出图
-"quotes": ["一句话", { "text": "一句话", "by": "谁说的" }],   // --form quotes；缺省用每节的 takeaway
-"onepage": { "title": "…", "subtitle": "…", "points": [{ "title": "…", "text": "…" }] },             // --form onepage，也是 --form digest 的第一张；缺省自动取
-"qa": [{ "q": "问题 ≤ 24 字", "a": "回答 ≤ 70 字" }]       // --form qa，必须写
-```
-
-## X 版（发 X 时写）
-
-X 上的人是刷过去的：一组拿掉了解释的图表，对他们是猜谜；帖子里每多一张图，就少一些人看完。所以 X 版以文字为主，按内容类型另写一份 X 稿 `x`，不从 pages 自动压缩。`long-image` 的 `--x` 把它排成手机宽度的一整条，再切成 1080 宽、约一屏高的竖条（高不超过宽的 2.6 倍）。
+发 X 默认用分屏版（`long.mjs --x`），直接切手机长图，不用写这一节。文字版给在时间线里直接读文字的人看：以文字为主，按内容类型另写一份 X 稿 `x`，不从 pages 自动压缩。`long-image` 的 `--x text` 把它排成手机宽度的一整条，再切成 1080 宽、约一屏高的竖条（高不超过宽的 2.6 倍）。
 
 先判断内容类型（`kind`），再按类型写：
 
@@ -182,32 +153,18 @@ X 上的人是刷过去的：一组拿掉了解释的图表，对他们是猜谜
 - **以文字为主**：图最多两张，只留文字说不清的；`story` 和 `news` 不放图。
 - **表格最多 4 列**：放不下的次要信息并进最后一列的说明。
 - **转述作者**用「作者说」「他认为」；编者自己的判断放进 `note`。
-- **只发 X 时**，content.json 可以只有 `title`、`source`、`x`，不写 pages；要出手机长图、卡片时再补 pages。
-- `check.mjs --x` 检查 X 稿。`--x full`（X 完整版）不需要 X 稿：它把手机版每页原样切成竖条。
-
-## 公众号专用字段（可选）
-
-只影响导出的文章 `rewrite.md`（`export.mjs`），也就是公众号总结用的标题、摘要和头图。写法见 `../../wechat-layout/references/wechat-guide.md`。
-
-```jsonc
-"wechat": {
-  "title": "≤ 64 字",          // 公众号标题；缺省用 title
-  "digest": "≤ 120 字",        // 摘要（分享卡片上那行字）；缺省用第一页导语
-  "coverTitle": "…",           // 可选：头图上的标题，缺省用 title（保留 \n 断行）
-  "kicker": "…"                // 可选：头图上方小字，缺省用 series
-}
-```
+- **只出文字版时**，content.json 可以只有 `title`、`source`、`x`，不写 pages；要出手机长图或分屏版时再补 pages。
+- `check.mjs --x text` 检查 X 稿。
 
 ## 发布用的备选标题（可选）
 
-`publish.titles`：每个平台 3 个**角度不同**的备选标题（给结果、给数字、点反常识…），供发布清单 `publish.md` 列出来让用户挑；不影响任何渲染。`xhs.title` / `wechat.title` 仍是默认用的那个，备选里不用重复它。要出卡片或公众号时就写。
+`publish.titles`：每个平台 3 个**角度不同**的备选标题（给结果、给数字、点反常识…），供发布清单 `publish.md` 列出来让用户挑；不影响任何渲染。知识卡片的标题候选写在 `cards.json` 的同名字段里。
 
 ```jsonc
 "publish": {
   "titles": {
-    "xhs":    ["≤ 20 个字符", "…", "…"],     // 和 xhs.title 同一个上限（字母、空格也算）
-    "wechat": ["≤ 64 字", "…", "…"],
-    "x":      ["一句话帖子文案", "…", "…"]     // 也可以写 douyin、channels、weibo
+    "x":     ["一句话帖子文案", "…", "…"],
+    "weibo": ["…", "…", "…"]               // 也可以写 xhs（≤ 20 个字符）、wechat（≤ 64 字）、douyin、channels
   }
 }
 ```
@@ -219,7 +176,7 @@ X 上的人是刷过去的：一组拿掉了解释的图表，对他们是猜谜
 用户要插画时才写，生成方法见 `figures.md` 的 illustration 一节。
 
 ```jsonc
-"cover": { "…": "…", "illustration": { "prompt": "画面描述（英文更稳）", "aspect": "4:3" } },  // 封面插画：长图第一页标题旁、小红书封面、rewrite.md 的题图（公众号题图和头图）
+"cover": { "…": "…", "illustration": { "prompt": "画面描述（英文更稳）", "aspect": "4:3" } },  // 封面插画：手机长图第一页标题旁
 "illustration": { "style": "…" }   // 可选：统一指定画风，覆盖主题自带的画风
 ```
 
@@ -235,4 +192,4 @@ X 上的人是刷过去的：一组拿掉了解释的图表，对他们是猜谜
 
 长度按整篇正文算，提示词、代码块也算（它们常是这类文章最有用的部分）；文末的个人介绍、推广链接不算。
 
-每页渲染出来高度应在 2,600–4,200 px（CSS 像素，宽 1,200）之间；render 会在超出时提示。
+每页渲染出来常见 4,500–6,500 px 高（CSS 像素，宽 540，输出图是它的两倍）；超过 7,600 时 render 会提示，把这一页拆成两页。

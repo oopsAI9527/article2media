@@ -8,6 +8,8 @@ date: 2026-11-09
 
 # article2media：给它一篇文章或一条视频，拿回一整套能发的图文和视频
 
+> **说明（2026-12-23）**：这篇写的是 1.6.0。3.0 只保留手机长图、X 长图和知识卡片，文中的公众号排版、口播视频、白板、漫画和原文排版已经去掉，需要时用 [v2.5.0](https://github.com/threerocks/article2media/tree/v2.5.0)。现在的用法见 [README](https://github.com/threerocks/article2media#readme)。
+
 > 一个开源的 Claude Code Skill：把文章或视频一键做成小红书图文、公众号排版和口播短视频。这篇讲它的能力、取舍，和一路踩过的坑。
 
 作者：LeiLiu（GitHub：threerocks）· 发布于 2026-11-09 · 适用版本 1.6.0
@@ -35,9 +37,9 @@ date: 2026-11-09
 
 一条命令，七种产出：
 
-![article2media 用同一篇 X 长文生成的七种产出：杂志长图、小红书卡片、公众号图文、口播视频、原文全文、白板论证、漫画，以及 21 套主题总览](https://raw.githubusercontent.com/threerocks/article2media/main/docs/showcase.jpg)
+![article2media 用同一篇 X 长文生成的七种产出：杂志长图、小红书卡片、公众号图文、口播视频、原文全文、白板论证、漫画，以及 21 套主题总览](https://raw.githubusercontent.com/threerocks/article2media/v2.5.0/docs/showcase.jpg)
 
-上图是同一篇 X 长文的全部产出。原文是 Dan Koe 的[《The most lucrative AI business to start in 2027》](https://x.com/thedankoe/status/2117664712532123680)，是英文的，产出全部是中文。[示例视频](https://github.com/threerocks/article2media/blob/main/docs/samples/dan-koe-video.mp4)和 [6 款音色的试听](https://github.com/threerocks/article2media/tree/main/docs/samples/voices)都在仓库里。
+上图是同一篇 X 长文的全部产出。原文是 Dan Koe 的[《The most lucrative AI business to start in 2027》](https://x.com/thedankoe/status/2117664712532123680)，是英文的，产出全部是中文。[示例视频](https://github.com/threerocks/article2media/blob/v2.5.0/docs/samples/dan-koe-video.mp4)和 [6 款音色的试听](https://github.com/threerocks/article2media/tree/v2.5.0/docs/samples/voices)都在仓库里。
 
 为了展示不同风格，示例里每种产出各用了一套主题：
 - **长图**：商业杂志 editorial；
@@ -77,7 +79,7 @@ date: 2026-11-09
 
 风格有 21 套：商业杂志、瑞士极简、深色科技、液态玻璃、多巴胺、新粗野、国潮、新中式、像素、电影感……不指定时，Claude 会按内容和投放平台挑一个，并告诉你为什么选它。
 
-![同一份内容在 21 套主题下的封面和第一张内容卡](https://raw.githubusercontent.com/threerocks/article2media/main/docs/themes.jpg)
+![同一份内容在 21 套主题下的封面和第一张内容卡](https://raw.githubusercontent.com/threerocks/article2media/v2.5.0/docs/themes.jpg)
 
 ---
 
@@ -289,7 +291,7 @@ article2media 从第一版到现在的 1.6.0，前后三天、八个版本。下
 
 顺手，我们给 21 套主题各配了一套字幕样式：多巴胺用白字粗描边，国潮用朱红印章做关键词，电影感用宽银幕字幕。
 
-![article2media 口播视频的 21 套字幕样式：卡片、描边贴纸、硬框、无框墨字、荧光笔、电影字幕、毛玻璃](https://raw.githubusercontent.com/threerocks/article2media/main/docs/caption-styles.jpg)
+![article2media 口播视频的 21 套字幕样式：卡片、描边贴纸、硬框、无框墨字、荧光笔、电影字幕、毛玻璃](https://raw.githubusercontent.com/threerocks/article2media/v2.5.0/docs/caption-styles.jpg)
 
 这些标准，包括语速、首句时长和字幕闪断，现在都写进了审片。下次谁再改代码，机器会替我们记住那句「太急了」。
 

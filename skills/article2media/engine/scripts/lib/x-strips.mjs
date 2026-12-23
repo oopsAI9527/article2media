@@ -1,11 +1,10 @@
-// X 版长图: a long page cut into strips that X keeps at full width. Two versions use it: the X version (the default
-// --x: the model's text-first draft laid out as one continuous column, see buildX in layout-long.mjs) and the full
-// version (--x full: every phone page as it is).
+// X versions of the long image: a tall page cut into strips that X keeps at full width.
+//   --x        X_SPLIT  every phone page, strips up to 2048 px tall (the default)
+//   --x text   X_TEXT   the model's text-first draft as one column (buildX in layout-long.mjs), a phone screen each
 //
 // X fits every picture into a 4096 px long side and its phone app shows the 2048 px version by default, so a
 // 1080 × 9000+ phone page arrives 240–480 px wide: unreadable on a phone and blurry on a desktop, which scales it
-// back up. A strip no taller than ~3× its width keeps the phone page's own typography (body ≈ 3% of the width):
-// on a phone it fills the screen with ~9 pt body text and no zoom, on a desktop it is sharp.
+// back up. A strip within 2048 px keeps all 1080 px of width in both places, with the phone page's own design.
 //
 // Cuts fall in the gaps between blocks: section boundaries first, then between a section's text and its figures,
 // then between paragraphs, figures and panels. Never right after a heading or label, never between a figure and
@@ -21,6 +20,9 @@ export const X_STRIP = {
   minPiece: 240, // CSS px: no stub strips
   perPost: 20, // pictures per X post (20 since Nov 2026; it was 4)
 };
+
+// The phone pages cut for X: as full as possible within the 2048 px X's phone app shows.
+export const X_SPLIT = { ...X_STRIP, maxPx: 2048, prefRatio: 1.84, looseRatio: 1.89 };
 
 // The X version (text first): the phone page's column and type, strips about as tall as a phone screen. X's phone
 // viewer fits a picture to the screen, so a strip of ~2.2 × its width fills it edge to edge and its 17.5 px body

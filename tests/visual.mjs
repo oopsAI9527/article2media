@@ -5,12 +5,12 @@
 //   node tests/visual.mjs --update         # (re)write the baselines from the current render
 //   node tests/visual.mjs --themes editorial,dopamine --threshold 0.0002 --out DIR
 //
-// The set: examples/gallery.json as 3:4 cards (cards 1, 3, 6) and as the phone long page 1, per theme, at --scale 1.
+// The set: page 1 of the phone long image per theme (--scale 1), and a few knowledge cards: one per look, the map, a lecture-notes page (they are 2 MB each).
 // Pixels are compared in Node (PNG decoded with node:zlib, no dependencies): a pixel differs when any channel is off
 // by more than TOLERANCE; a picture fails when the differing share exceeds the threshold or its size changed.
 // Baselines only mean something with the same fonts, so the test needs the local fonts (fonts.mjs) and skips
 // (exit 0, ⚠) without them, without baselines, or on another platform than the one the baselines were made on.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,8 +20,8 @@ import { parseArgs } from 'node:util';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENGINE = process.env.ARTICLE2MEDIA_ENGINE || path.join(ROOT, 'skills', 'article2media', 'engine'); // same override as the skill wrappers
-const RENDER = path.join(ENGINE, 'scripts', 'render.mjs');
 const EXAMPLE = path.join(ROOT, 'skills', 'article-rewrite', 'examples', 'gallery.json');
+const DECK = path.join(ROOT, 'skills', 'knowledge-cards', 'examples', 'gallery');
 const BASE = path.join(ROOT, 'tests', 'baseline');
 const TOLERANCE = 16; // per channel, 0–255: absorbs antialiasing noise, not a colour or layout change
 
@@ -36,10 +36,13 @@ const meta = fs.existsSync(metaPath) ? JSON.parse(fs.readFileSync(metaPath, 'utf
 // --themes, else the themes the baselines were made with, else the default three.
 const themes = opt.themes ? opt.themes.split(',').map((s) => s.trim()).filter(Boolean) : (!opt.update && meta?.themes) || ['editorial', 'dopamine', 'midnight'];
 const threshold = Number(opt.threshold);
-// What is rendered per theme: [name, render args, files to keep → baseline name].
+// What is rendered: [folder in baseline/, script, args, { rendered file: baseline name }].
+const cardFiles = (...n) => Object.fromEntries(n.map((x) => [`card-${x}.png`, `card-${x}.png`]));
+const NOTES = path.join(DECK, '..', 'notes');
 const CASES = [
-  ['cards', ['--ratio', '3:4', '--page', '1,3,6'], { 'card-01.png': 'card-01.png', 'card-03.png': 'card-03.png', 'card-06.png': 'card-06.png' }],
-  ['long', ['--page', '1'], { 'page-01.png': 'long-01.png' }],
+  ...themes.map((t) => [t, 'render.mjs', [EXAMPLE, '--page', '1', '--theme', t, '--scale', '1'], { 'page-01.png': 'long-01.png' }]),
+  ...['pen', 'marker', 'chalk'].map((l) => [`cards-${l}`, 'cards.mjs', [DECK, '--look', l, '--only', l === 'pen' ? '6,16' : '6'], l === 'pen' ? cardFiles('06', '16') : cardFiles('06')]),
+  ['cards-notes', 'cards.mjs', [NOTES, '--only', '1'], cardFiles('01')], // both kinds of card share one stylesheet
 ];
 
 // ---------- PNG (8-bit RGB / RGBA, non-interlaced: what Chrome writes) ----------
@@ -138,12 +141,12 @@ async function main() {
   const out = opt.out ? path.resolve(opt.out) : fs.mkdtempSync(path.join(os.tmpdir(), 'a2m-visual-'));
   let failed = 0, n = 0, bytes = 0;
   const written = [];
-  for (const theme of themes) {
-    for (const [name, args, files] of CASES) {
-      const dir = path.join(out, theme, name);
+  await Promise.all(CASES.map(async ([theme, script, args, files]) => {
+      const name = script;
+      const dir = path.join(out, theme);
       fs.rmSync(dir, { recursive: true, force: true });
-      const r = spawnSync(process.execPath, [RENDER, EXAMPLE, ...args, '--theme', theme, '--scale', '1', '--out', dir], { encoding: 'utf8', timeout: 300000 });
-      if (r.status !== 0) { failed++; console.log(`✗ ${theme} · ${name}：渲染失败\n    ${((r.stdout || '') + (r.stderr || '')).trim().split('\n').slice(-4).join('\n    ')}`); continue; }
+      const r = await new Promise((done) => { const p = spawn(process.execPath, [path.join(ENGINE, 'scripts', script), ...args, '--out', dir]); let t = ''; p.stdout.on('data', (b) => { t += b; }); p.stderr.on('data', (b) => { t += b; }); p.on('close', (code) => done({ code, t })); });
+      if (r.code !== 0) { failed++; console.log(`✗ ${theme} · ${name}：渲染失败\n    ${r.t.trim().split('\n').slice(-4).join('\n    ')}`); return; }
       for (const [file, baseName] of Object.entries(files)) {
         const actual = path.join(dir, file), base = path.join(BASE, theme, baseName), label = `${theme} · ${baseName}`;
         n++;
@@ -166,12 +169,11 @@ async function main() {
         fs.writeFileSync(diffPath, encodePng(c.sheet));
         console.log(`✗ ${label}：${c.sizeChanged ? '尺寸变了，' : ''}差异 ${pct}（${c.differing} 像素，阈值 ${(threshold * 100).toFixed(3)}%）\n    对比图（基线 | 现在 | 差异）：${diffPath}`);
       }
-    }
-  }
+  }));
   if (opt.update) {
     let chrome = '';
     try { chrome = (await import(pathToFileURL(path.join(ENGINE, 'scripts', 'lib', 'chrome.mjs')).href)).findChrome() || ''; } catch {}
-    fs.writeFileSync(metaPath, JSON.stringify({ platform: process.platform, arch: process.arch, chrome, themes, files: written, created: new Date().toISOString() }, null, 2) + '\n');
+    fs.writeFileSync(metaPath, JSON.stringify({ platform: process.platform, arch: process.arch, chrome, themes, files: written.sort(), created: new Date().toISOString() }, null, 2) + '\n');
     console.log(`\n视觉回归：写入 ${written.length} 张基线，共 ${(bytes / 1048576).toFixed(2)} MB → ${BASE}${failed ? `；${failed} 个错误` : ''}`);
   } else {
     console.log(`\n视觉回归：${n} 张，${failed} 个错误（阈值 ${(threshold * 100).toFixed(3)}%）。${failed ? `输出目录：${out}。版面是有意改的就运行 node tests/visual.mjs --update` : ''}`);

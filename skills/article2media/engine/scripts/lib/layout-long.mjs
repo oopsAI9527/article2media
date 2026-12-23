@@ -1,5 +1,4 @@
 // "long" layout: one tall page per content page — phone width by default (540 CSS px, one column),
-// or the wide magazine page (1200 CSS px, text beside figures) with ctx.wide.
 import { esc, md, pad2, plain } from './markup.mjs';
 import { renderFigure } from './figures.mjs';
 import { coverIllustrationSrc, coverIllustrationAspect } from './illustrations.mjs';
@@ -139,7 +138,7 @@ function checklistSection(s, num, k, nAcc, L) {
 
 /**
  * Build the full HTML document for page `pi` (0-based).
- * ctx: { content, brand, themeCss, layoutCss, nAcc, wide }
+ * ctx: { content, brand, themeCss, layoutCss, nAcc }
  */
 export function buildPage(pi, ctx) {
   const { content, brand, themeCss, layoutCss, nAcc } = ctx;
@@ -172,7 +171,7 @@ export function buildPage(pi, ctx) {
 <style>${layoutCss}</style>
 <style>${themeCss}</style>
 </head><body>
-<main class="page${ctx.wide ? '' : ' m'}" data-page="${pi + 1}">
+<main class="page m" data-page="${pi + 1}">
 <header class="pg-top"><span>${md([series, brand.issueLabel].filter(Boolean).join(' · '))}</span><span>${esc(L.page(pi + 1, total))}</span></header>
 ${hero ? '<div class="pg-head has-hero"><div class="pg-head-main">' : ''}
 <h1 class="pg-title" data-qa-text>${md(content.title)}</h1>
@@ -184,7 +183,7 @@ ${page.closing ? `<div class="pg-closing" data-qa-text>${md(page.closing)}</div>
 <footer class="pg-foot"><div class="pg-src">${md(footnote)}</div>
 <div class="pg-brand${brand.avatar ? ' has-ava' : ''}">${brand.avatar ? `<img class="pg-brand-ava" src="${esc(brand.avatar)}" alt="">` : ''}<div>${brand.name ? `<div class="pg-brand-name">${md(brand.name)}</div>` : ''}<div class="pg-brand-meta">${md([brand.tagline, meta].filter(Boolean).join(' · '))}</div></div></div></footer>
 </main>
-${ctx.wide ? '' : HUG_SCRIPT}
+${HUG_SCRIPT}
 </body></html>`;
 }
 

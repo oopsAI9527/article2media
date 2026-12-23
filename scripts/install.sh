@@ -14,6 +14,5 @@ echo "$REPORT" | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",(
 echo "== AI 出图（可选）"
 echo "$REPORT" | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const c=JSON.parse(s).checks.find((x)=>x.name==="ai-illustration");console.log((/^出图/.test(c.detail)?"✓ ":"— ")+c.detail)})'
 
-echo "== 视频（可选）"
-command -v ffmpeg >/dev/null && echo "✓ ffmpeg" || echo "— 没有 ffmpeg：做视频需要它（macOS: brew install ffmpeg）"
-node "$SKILL/scripts/video.mjs" doctor | sed 's/^/  /'
+echo "== 视频转文字（可选）"
+echo "$REPORT" | node -e 'let s="";process.stdin.on("data",(d)=>s+=d).on("end",()=>{const c=JSON.parse(s).checks.find((x)=>x.name==="video-input");if(c)console.log((c.ok?"✓ ":"— ")+c.detail)})'

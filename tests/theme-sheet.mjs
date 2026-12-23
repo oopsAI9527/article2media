@@ -1,51 +1,28 @@
 #!/usr/bin/env node
-// Contact sheet of every theme: cover card + first section card, 3:4.
-//   node tests/theme-sheet.mjs [content.json] [out.jpg]
-// Defaults: skills/article-rewrite/examples/gallery.json → docs/themes.jpg
-import { spawnSync } from 'node:child_process';
+// Contact sheet: the top of the phone long image in every main theme.
+//   node tests/theme-sheet.mjs [content.json] [out.jpg] [--legacy]
+// Defaults: skills/article-rewrite/examples/dan-koe.json → docs/themes.jpg
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { ENGINE, ROOT, run, snap, url } from './sheet.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SKILL = path.join(ROOT, 'skills', 'article2media', 'engine'); // shared engine
-const { launchBrowser } = await import(path.join(SKILL, 'scripts', 'lib', 'chrome.mjs'));
-const content = path.resolve(process.argv[2] || path.join(ROOT, 'skills', 'article-rewrite', 'examples', 'gallery.json'));
-const out = path.resolve(process.argv[3] || path.join(ROOT, 'docs', 'themes.jpg'));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'a2i-sheet-'));
-
-// The main themes, in catalog order (`--legacy` draws the legacy ones instead).
-const catalog = JSON.parse(fs.readFileSync(path.join(SKILL, 'themes', 'catalog.json'), 'utf8'));
+const args = process.argv.slice(2).filter((a) => a !== '--legacy');
+const content = path.resolve(args[0] || path.join(ROOT, 'skills', 'article-rewrite', 'examples', 'dan-koe.json'));
+const out = path.resolve(args[1] || path.join(ROOT, 'docs', 'themes.jpg'));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'a2m-sheet-'));
+const catalog = JSON.parse(fs.readFileSync(path.join(ENGINE, 'themes', 'catalog.json'), 'utf8'));
 const themes = process.argv.includes('--legacy') ? Object.keys(catalog.legacy) : catalog.main;
-const desc = Object.fromEntries(themes.map((t) => {
-  const line = fs.readFileSync(path.join(SKILL, 'themes', `${t}.css`), 'utf8').split('\n')[0];
-  return [t, (line.match(/\|\s*([^：:；]+)/) || [])[1]?.trim() || ''];
-}));
-const r = spawnSync(process.execPath, [path.join(SKILL, 'scripts', 'render.mjs'), content, '--ratio', '3:4', '--theme', themes.join(','), '--out', tmp, '--scale', '1'], { encoding: 'utf8' });
-if (r.status !== 0) { console.error(r.stdout, r.stderr); process.exit(1); }
+const desc = (t) => (fs.readFileSync(path.join(ENGINE, 'themes', `${t}.css`), 'utf8').split('\n')[0].match(/\|\s*([^：:；]+)/) || [])[1]?.trim() || '';
 
-const cell = (t) => {
-  const d = path.join(tmp, `${t}-3x4`);
-  const img = (n) => `<img src="file://${path.join(d, `card-0${n}.png`)}">`;
-  return `<figure><figcaption><b>${t}</b> ${desc[t]}</figcaption><div>${img(1)}${img(2)}</div></figure>`;
-};
-const html = `<!doctype html><meta charset="utf-8"><style>
-body{margin:0;background:#2b2b2b;font:15px/1.4 -apple-system,'PingFang SC',sans-serif;color:#eee;width:max-content}
-main{display:grid;grid-template-columns:repeat(5,auto);gap:28px 22px;padding:28px}
-figure{margin:0} figcaption{margin-bottom:8px} figcaption b{font-size:18px;margin-right:6px;color:#fff}
-figure div{display:flex;gap:8px} img{width:230px;display:block;border-radius:4px}
-</style><main>${themes.map(cell).join('')}</main>`;
-const f = path.join(tmp, 'sheet.html');
-fs.writeFileSync(f, html);
-const b = await launchBrowser();
-const p = await b.newPage();
-await p.setViewport(1200, 800, 1);
-await p.goto('file://' + f);
-await p.settle(15000);
-const s = await p.evaluate(() => ({ w: document.body.scrollWidth, h: document.body.scrollHeight }));
-await p.setViewport(s.w, s.h, 1);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, await p.screenshot({ clip: { x: 0, y: 0, width: s.w, height: s.h }, format: 'jpeg', quality: 82 }));
-await b.close();
-console.log(`${themes.length} 个主题 → ${out}`);
+// Three renders at a time: every theme is its own set of fonts and its own Chrome.
+const queue = [...themes];
+await Promise.all([0, 1, 2].map(async () => { for (let t; (t = queue.shift());) await run('render.mjs', [content, '--theme', t, '--page', '1', '--scale', '1', '--out', path.join(tmp, t)]); }));
+
+await snap(`<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#F2F1EC;font:15px/1.4 -apple-system,'PingFang SC',sans-serif;color:#77746c}
+main{display:grid;grid-template-columns:repeat(5,310px);gap:30px 26px;padding:34px;width:max-content}
+figure{margin:0} figcaption{margin-top:10px} figcaption b{font-size:19px;margin-right:6px;color:#1d1d1b}
+div{height:620px;overflow:hidden;border-radius:12px;box-shadow:0 8px 24px rgba(40,36,28,.14)} img{width:100%;display:block}
+</style><main>${themes.map((t) => `<figure><div><img src="${url(path.join(tmp, t, 'page-01.png'))}"></div><figcaption><b>${t}</b>${desc(t)}</figcaption></figure>`).join('')}</main>`, out, tmp);
+process.exit(0);

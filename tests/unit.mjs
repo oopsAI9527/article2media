@@ -21,33 +21,6 @@ let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${ok ? '' : `\n    ${String(detail).slice(0, 600)}`}`); if (!ok) failed++; };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// ---------- verbatim parser coverage ----------
-{
-  const { loadArticle } = await import(pathToFileURL(path.join(LIB, 'layout-full.mjs')).href);
-  const file = path.join(TMP, 'pipes.md');
-  fs.writeFileSync(file, '---\ntitle: "【A | B】标题"\n---\n\n# 【A | B】标题\n\n正文里也有 a | b 两边。\n\n| 列一 | 列二 |\n|---|---|\n| x | y |\n');
-  const { issues, blocks } = loadArticle(file);
-  check('原文里不在表格中的 | 是文字：解析校验不报错，表格照常拆成单元格',
-    !issues.length && blocks.filter((b) => b.kind === 'td').length === 2, JSON.stringify(issues));
-}
-
-// ---------- 公众号 lists: marker column fits "10." ----------
-{
-  const { loadArticle } = await import(pathToFileURL(path.join(LIB, 'layout-full.mjs')).href);
-  const { listIndents, articleBodyHtml } = await import(pathToFileURL(path.join(LIB, 'layout-wechat-article.mjs')).href);
-  const file = path.join(TMP, 'lists.md');
-  const ten = Array.from({ length: 10 }, (_, i) => `${i + 1}. 第 ${i + 1} 条`).join('\n');
-  fs.writeFileSync(file, `# 列表\n\n${ten}\n\n段落隔开。\n\n1. 短的\n2. 列表\n\n- 无序\n`);
-  const { blocks } = loadArticle(file);
-  const lis = blocks.filter((b) => b.kind === 'li');
-  const ind = listIndents(blocks);
-  const widths = lis.map((b) => ind.get(b) || 0);
-  check('公众号列表：有「10.」的有序列表整组加宽编号栏，1–9 条的和无序列表不变',
-    eq(widths, [...Array(10).fill(42), 0, 0, 0]), JSON.stringify(widths));
-  const html = articleBodyHtml(blocks);
-  check('公众号列表：加宽的列表把缩进和编号宽度写进 style', /padding-left: 42px; text-indent: -42px">.*?width: 42px[^>]*>10\./.test(html), html.slice(0, 400));
-}
-
 // ---------- rewrite vs article: English words ----------
 {
   const { stray } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);
@@ -101,7 +74,7 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('文件名：x-01-2.png ↔ 第 1 页第 2 张', stripName(1, 2) === 'x-01-2.png' && eq(parseStripName('x-01-2.png'), { page: 1, k: 2 }) && parseStripName('page-01.png') === null);
   // X version (text first): strips about a phone screen tall (≤ 2.6 × the width); a forced cut ([data-x-break]) still
   // ends a picture whatever the heights, and sections are whole blocks.
-  const { X_TEXT } = await import(pathToFileURL(path.join(LIB, 'x-strips.mjs')).href);
+  const { X_TEXT, X_SPLIT } = await import(pathToFileURL(path.join(LIB, 'x-strips.mjs')).href);
   const capPx = Math.round(1080 * X_TEXT.capRatio) + 1;
   const bc = [{ y: 500, gap: 30, level: 3, forced: true }, ...[1100, 1700, 2300, 2900, 3500].map((y) => ({ y, gap: 30, level: 3 }))];
   s = planStrips(4000, bc, X_TEXT);
@@ -110,6 +83,8 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('X 版：强制切口两边各补边距（18 − 缝的一半 = 3）', s[0].padBot === 3 && s[1].padTop === 3, JSON.stringify(s.slice(0, 2)));
   s = planStrips(3200, [{ y: 1100, gap: 30, level: 3 }, { y: 1500, gap: 0, level: 0, box: 'fig' }, { y: 2300, gap: 30, level: 3 }], X_TEXT);
   check('竖条：最少张数只能切开图时，多切一张换来切口都在节之间', s.every((x) => x.level !== 0) && s.every((x) => x.px <= capPx), JSON.stringify(s));
+  s = planStrips(6200, cands, X_SPLIT);
+  check('分屏版：每张 ≤ 2048、切口都在内容块之间、张数不多切', s.every((x) => x.px <= 2048) && s.slice(0, -1).every((x) => x.level >= 1) && s.length <= Math.ceil(6200 / 1024) + 1, JSON.stringify(s));
   const { oneLine, xBlockType, xSections, quoteParas, X_KINDS } = await import(pathToFileURL(path.join(LIB, 'layout-long.mjs')).href);
   check('X 稿的块：每块恰好一种内容；五种内容类型', eq(xBlockType({ quote: 'a', who: 'b' }), ['quote']) && eq(xBlockType({ text: 'a', key: 'b' }), ['text', 'key'])
     && eq(xBlockType('a'), []) && eq(Object.keys(X_KINDS), ['story', 'tutorial', 'list', 'report', 'news']));

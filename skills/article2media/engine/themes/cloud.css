@@ -28,5 +28,5 @@
   --accent-5: #A08848;
   --accent-6: #5C8A8A;
 }
-.pg-title, .cv-title { letter-spacing: .03em; }
-.sec-h, .card .sec-h { letter-spacing: .03em; }
+.pg-title { letter-spacing: .03em; }
+.sec-h { letter-spacing: .03em; }

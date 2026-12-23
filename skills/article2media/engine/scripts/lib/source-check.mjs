@@ -98,7 +98,7 @@ export function unsourcedNumbers(c, text) {
       .replace(/第\s*\d+\s*[–\-~～到至]\s*\d+\s*(张|页|节)/g, '')
       .replace(/\d+\s*(张图|张卡|张|页|节|步|条|阶段)(读完|看完)?/g, (x, u) => (/张图|张卡|页|节/.test(u) ? '' : x))
       .replace(/第\s*\d+\s*(张|页|节)/g, '');
-    for (const m of t.matchAll(/(\d[\d,，]*(?:\.\d+)?)\s*(万|千|k|K|亿)?/g)) {
+    for (const m of t.matchAll(/(\d{1,3}(?:[,，]\d{3})+(?!\d)(?:\.\d+)?|\d+(?:\.\d+)?)\s*(万|千|k|K|亿)?/g)) {
       const raw = m[1].replace(/[,，]/g, '');
       if (raw.length < 2 || /^0\d$/.test(raw)) continue; // single digits and list numbers (01, 02) carry no claim
       let n = Number(raw);
@@ -187,8 +187,7 @@ export function sourceChecks(c, text, { brand = {}, xOnly = false } = {}) {
   const own = c.voice === 'self' || (author && brand.name && (author.includes(brand.name) || brand.name.includes(author)));
   if (!own && author) {
     const heads = [
-      ['title', c.title], ['x.title', c.x?.title], ['cover.title', c.cover?.title], ['cover.subtitle', c.cover?.subtitle], ['xhs.title', c.xhs?.title], ['wechat.title', c.wechat?.title],
-      ...(c.cover?.alts || []).map((a, i) => [`cover.alts[${i}].title`, a?.title]),
+      ['title', c.title], ['x.title', c.x?.title],
       ...Object.entries(c.publish?.titles || {}).flatMap(([k, list]) => (Array.isArray(list) ? list : []).map((t, i) => [`publish.titles.${k}[${i}]`, t])),
     ];
     for (const [where, t] of heads) {

@@ -14,11 +14,10 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { detectVoice } from '../video/voice.mjs';
+import { detectWhisper } from './asr.mjs';
 import * as T from './transcript.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PY = path.join(HERE, '..', 'video', 'py');
 const MOBILE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PLATFORM = { douyin: '抖音视频', youtube: 'YouTube 视频', bilibili: 'B 站视频' };
 
@@ -53,13 +52,13 @@ function probeDuration(file) {
 
 /** Local Whisper transcription of a whole file. */
 function transcribe(audio, { lang = 'auto', prompt = '', log }) {
-  const det = detectVoice();
-  if (!det.whisper) throw new Error('这条视频没有可用字幕，需要本地语音识别：Apple Silicon 上安装 mlx-whisper 并下载 whisper-large-v3-turbo 模型（node video.mjs doctor 查看）');
+  const whisper = detectWhisper();
+  if (!whisper) throw new Error('这条视频没有可用字幕，需要本地语音识别：Apple Silicon 上安装 mlx-whisper 并下载 whisper-large-v3-turbo 模型（node doctor.mjs 查看）');
   const initial = [lang === 'zh' ? '以下是普通话的句子。' : '', prompt].filter(Boolean).join(' ');
   const dur = probeDuration(audio);
-  log(`本地语音识别（Whisper ${det.whisper.model.split('/').pop()}）：${dur ? `${Math.round(dur / 60)} 分钟音频，` : ''}大约要音频时长的 1/10 到 1/30…`);
+  log(`本地语音识别（Whisper ${whisper.model.split('/').pop()}）：${dur ? `${Math.round(dur / 60)} 分钟音频，` : ''}大约要音频时长的 1/10 到 1/30…`);
   const t0 = Date.now();
-  const r = run(det.whisper.python, [path.join(PY, 'transcribe.py'), det.whisper.model, audio, lang, initial], {
+  const r = run(whisper.python, [path.join(HERE, 'transcribe.py'), whisper.model, audio, lang, initial], {
     timeout: 4 * 3600000, env: { ...process.env, HF_HUB_OFFLINE: '1', TRANSFORMERS_OFFLINE: '1' },
   });
   if (r.status !== 0) throw new Error(`语音识别失败：${(r.stderr || '').slice(-600)}`);

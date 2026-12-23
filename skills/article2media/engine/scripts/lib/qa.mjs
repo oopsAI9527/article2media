@@ -2,12 +2,10 @@
 export function qaInPage(opts) {
   const issues = [];
   const where = (el) => {
-    const card = el.closest('[data-card]');
-    const pre = card ? `卡 ${String(card.dataset.card).padStart(2, '0')} · ` : '';
     const fig = el.closest('[data-fig]');
-    if (fig) return `${pre}图 ${fig.dataset.fig}`;
+    if (fig) return `图 ${fig.dataset.fig}`;
     const sec = el.closest('[data-sec]');
-    if (sec) return `${pre}第 ${sec.dataset.sec} 节`;
+    if (sec) return `第 ${sec.dataset.sec} 节`;
     if (el.closest('.pg-closing')) return '页尾收束句';
     if (el.closest('.pg-intro')) return '导语';
     if (el.closest('.pg-title')) return '大标题';
@@ -162,40 +160,11 @@ export function qaInPage(opts) {
     if (dead.length && !gone.length) issues.push({ level: 'warn', where: '字体', msg: `字体样式表没有加载：${dead.map((h) => decodeURIComponent(h.split('/').slice(-2).join('/')).slice(0, 60)).join('、')}，相关文字已回退到系统字体。${tip}` });
   }
 
-  // 5a) Card figures that had to shrink below a readable scale
-  if (typeof window.__fit === 'function') window.__fit();
-  for (const card of document.querySelectorAll('[data-card][data-dropped]')) {
-    if (card.dataset.dropped && card.dataset.dropped !== '图注') {
-      const fix = card.dataset.kind === 'cover' ? '想保留就缩短 cover.subtitle、减少 cover.points，或把标题写短' : card.dataset.kind === 'end' ? '想保留就缩短各节的 takeaway 或 cover.summary' : card.dataset.kind === 'stages' || card.dataset.kind === 'guard' ? '想保留就缩短清单项或 paragraphs[0]' : card.dataset.kind === 'digest' ? '图文速览放不下这几节的全部正文；各节要点都在第一张。想更完整就发线程版（每节一张卡）' : card.dataset.kind === 'onepage' ? '想保留就缩短各节的 takeaway，或写更短的 onepage.points' : '想保留就缩短 card.text，或用 "mode": "split"';
-      issues.push({ level: 'warn', where: where(card.querySelector('.c-body')), msg: `放不下，已自动省略：${card.dataset.dropped}（${fix}）` });
-    }
-  }
-  for (const card of document.querySelectorAll('[data-card][data-fill]')) {
-    const f = Number(card.dataset.fill);
-    if (card.dataset.fill && f < 0.6) issues.push({ level: 'warn', where: where(card.querySelector('.c-body')), msg: `内容只占了卡片的 ${Math.round(f * 100)}%，有一大块空着：把这张卡的正文写满做法（card.text 60–90 字）、加 1–2 条 bullets，或换一张能画得更满的图` });
-  }
-  for (const box of document.querySelectorAll('.c-fig-box[data-scale]')) {
-    if (box.closest('[hidden]')) continue;
-    const z = Number(box.dataset.scale);
-    if (z < 1.05) issues.push({ level: 'warn', where: where(box), msg: `图只放大到 ${z.toFixed(2)} 倍，手机上文字偏小：缩短 card.text、去掉 bullets，或改用 split` });
-  }
-
-  // 5) Fixed-size cards: content must fit
-  const cards = [...document.querySelectorAll('[data-card]')].map((card) => {
-    const body = card.querySelector('.c-body');
-    const over = body ? body.scrollHeight - body.clientHeight : 0;
-    if (over > 1) {
-      issues.push({ level: 'error', where: where(body), msg: `卡片内容超出 ${over}px：缩短 card.text、减少 bullets，或改用 "mode": "split"` });
-    }
-    const r = card.getBoundingClientRect();
-    return { idx: Number(card.dataset.card), kind: card.dataset.kind, over: Math.max(0, over), x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height };
-  });
-
   // 6) Page height (long layout)
-  const page = document.querySelector('.page') || document.querySelector('.sheet') || document.querySelector('.wx') || document.body;
+  const page = document.querySelector('.page') || document.body;
   const height = Math.ceil(page.getBoundingClientRect().height);
   const width = Math.ceil(page.getBoundingClientRect().width);
-  if (!cards.length && height > opts.maxHeight) issues.push({ level: 'warn', where: '整页', msg: `页面高 ${height}px，超过建议上限 ${opts.maxHeight}px：删减内容或拆成两页` });
+  if (height > opts.maxHeight) issues.push({ level: 'warn', where: '整页', msg: `页面高 ${height}px，超过建议上限 ${opts.maxHeight}px：删减内容或拆成两页` });
 
-  return { height, width, issues, cards };
+  return { height, width, issues };
 }

@@ -51,7 +51,7 @@ if (exe) {
   } else out.checks.push({ name: 'web-fonts', ok: true, detail: '字体都在本地，出图不需要访问 Google Fonts' });
 }
 
-// Optional: AI illustrations (illustrations, video covers, comics). Not a failure when missing.
+// Optional: AI illustrations. Not a failure when missing.
 {
   const { describeImageSetup } = await import('./lib/imagegen.mjs');
   let detail;
@@ -61,8 +61,8 @@ if (exe) {
     const override = `模型和服务可以用 ARTICLE2MEDIA_IMAGE_MODEL_CODEX|OPENAI|GEMINI、ARTICLE2MEDIA_IMAGE_PROVIDER 或 ${d.configPath} 覆盖`;
     const codexNote = d.codex === 'logged-out' ? '；Codex CLI 已安装但没有登录（codex login）' : '';
     detail = d.available.length || d.forced
-      ? `出图：${d.text}${codexNote}。${override}（AI 插画、视频封面插画、漫画）`
-      : `没有出图能力：不能生成 AI 插画和漫画（登录 Codex CLI，或设置 OPENAI_API_KEY / GEMINI_API_KEY；其余功能不受影响）${codexNote}`;
+      ? `出图：${d.text}${codexNote}。${override}（AI 插画）`
+      : `没有出图能力：不能生成 AI 插画（登录 Codex CLI，或设置 OPENAI_API_KEY / GEMINI_API_KEY；其余功能不受影响）${codexNote}`;
   } catch (e) { detail = e.message; }
   out.checks.push({ name: 'ai-illustration', ok: true, detail });
 }
@@ -70,8 +70,8 @@ if (exe) {
 // Optional: video input (fetch.mjs turns Douyin / YouTube / Bilibili / local media into a transcript article).
 {
   const { detectYtdlp, ffmpegOk } = await import('./lib/media/source.mjs');
-  const { detectVoice } = await import('./lib/video/voice.mjs');
-  const yt = detectYtdlp(), ff = ffmpegOk(), asr = detectVoice().whisper;
+  const { detectWhisper } = await import('./lib/media/asr.mjs');
+  const yt = detectYtdlp(), ff = ffmpegOk(), asr = detectWhisper();
   const parts = [
     yt ? `yt-dlp ${yt.version}${yt.jsRuntimes ? '' : '（版本偏旧，YouTube 可能过不了 JS 校验：brew upgrade yt-dlp）'}` : '没有 yt-dlp：YouTube、B 站链接用不了（brew install yt-dlp）',
     ff ? 'ffmpeg ✓' : '没有 ffmpeg：视频转音频用不了（brew install ffmpeg）',

@@ -1,5 +1,4 @@
-// Image generation providers shared by illustrate.mjs (article illustrations), comic.mjs (panels) and video.mjs
-// (cover / scene art).
+// Image generation providers shared by illustrate.mjs (the illustrations a content.json asks for).
 //   codex   Codex CLI's built-in image tool (uses the user's ChatGPT login; no API key)
 //   openai  OPENAI_API_KEY (images/generations; images/edits when reference images are passed)
 //   gemini  GEMINI_API_KEY / GOOGLE_API_KEY (image models need a paid tier)
@@ -192,7 +191,7 @@ async function post(provider, url, init) {
 
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
 const mimeOf = (file) => MIME[path.extname(file).slice(1).toLowerCase()] || 'image/png';
-// Reference images keep a recurring character / style consistent across a series (comic panels).
+// Reference images keep a recurring character / style consistent across a series.
 const refNote = (refs, how) => (refs.length
   ? 'Attached reference image(s), in order: ' + refs.map((r, k) => `image ${k + 1} = ${r.note || 'character and style reference'}`).join('; ') +
     `. ${how} so the character design (face, hair, glasses, clothing, proportions) and the line / tone style stay identical. `
