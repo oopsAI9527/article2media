@@ -34,7 +34,7 @@
   --dot: rgba(30, 27, 58, .13);
   --accent-1: #4B3BFF;
   --accent-2: #F0287A;
-  --accent-3: #00936A;
+  --accent-3: #00805C;
   --accent-4: #C75A00;
   --accent-5: #0080C0;
   --accent-6: #8A3FFC;
@@ -55,7 +55,7 @@
 /* Windows: title bar on every figure card */
 .fig-card { box-shadow: 4px 4px 0 #1E1B3A; }
 .fig-id {
-  margin: -10px -14px 8px; padding: 2px 10px; background: var(--acc); color: #FFFFFF; font-size: 12px; position: relative;
+  margin: -10px -14px 8px; padding: 2px 10px; background: var(--acc); color: var(--on-acc, #FFFFFF); font-size: 12px; position: relative;
 }
 .fig-id::after { content: "_ □ ×"; position: absolute; right: 10px; top: 2px; letter-spacing: .2em; }
 
@@ -82,3 +82,5 @@
 .pg-closing { font-family: var(--font-body); font-weight: 700; border-top: 2px dashed #1E1B3A; border-bottom: 2px dashed #1E1B3A; }
 
 .qt-text { font-family: var(--font-body); font-weight: 700; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #4632f0; --op-i: #fff; --op-p: #fff; --op-pi: #1e1b3a; --op-a: #ffd84d; --op-ai: #1e1b3a; }

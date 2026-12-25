@@ -202,7 +202,7 @@ ${HUG_SCRIPT}
 /** A heading or title on one line: forced breaks become nothing between CJK characters, a space between words. */
 export const oneLine = (t) => plain(t).replace(/\s*\n\s*/g, (m, i, str) => (/[A-Za-z0-9]/.test(str[i - 1] || '') && /[A-Za-z0-9]/.test(str[i + m.length] || '') ? ' ' : '')).trim();
 
-/** The kinds of piece the X version is written for, with the label its header shows. */
+/** The kinds of piece the X version is written for, with the label its header shows. Each has its own typography in long-x.css (.xk-<kind>). */
 export const X_KINDS = {
   story: { zh: '原文节选 · 编者短评', en: 'Excerpts · notes' },
   tutorial: { zh: '教程整理', en: 'How-to' },
@@ -285,7 +285,7 @@ export function buildX(ctx) {
   const bctx = { L, XL, nAcc, figNo: () => ++fig };
   const body = xSections(blocks).map((sec) => {
     const html = sec.map((b) => { const h = xBlock(b, k++, prev, bctx); prev = b; return h; }).join('');
-    return `<section class="xt-sec">${html}</section>`;
+    return `<section class="xt-sec${xBlockType(sec[0])[0] === 'h' ? ' has-h' : ''}">${html}</section>`;
   }).join('');
   const editor = brand.editor || (lang === 'zh' ? '编者' : 'the editor');
   const quotes = blocks.some((b) => xBlockType(b)[0] === 'quote');
@@ -299,10 +299,12 @@ export function buildX(ctx) {
 <style>${layoutCss}</style>
 <style>${themeCss}</style>
 </head><body>
-<main class="page m xt" data-page="1">
+<main class="page m xt${X_KINDS[x.kind] ? ` xk-${x.kind}` : ''}" data-page="1">
+<div class="xt-head">
 <header class="pg-top"><span>${md([series, brand.issueLabel].filter(Boolean).join(' · '))}</span><span>${esc(kind)}</span></header>
 <h1 class="pg-title" data-qa-text>${md(x.title || content.title)}</h1>
 ${x.intro ? `<p class="xt-intro" data-qa-text>${md(x.intro)}</p>` : ''}
+</div>
 ${body}
 <footer class="pg-foot"><div class="pg-src">${md(footnote)}</div>
 <div class="pg-brand${brand.avatar ? ' has-ava' : ''}">${brand.avatar ? `<img class="pg-brand-ava" src="${esc(brand.avatar)}" alt="">` : ''}<div>${brand.name ? `<div class="pg-brand-name">${md(brand.name)}</div>` : ''}<div class="pg-brand-meta">${md([brand.tagline, brand.handle].filter(Boolean).join(' · '))}</div></div></div></footer>

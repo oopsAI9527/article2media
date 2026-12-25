@@ -305,6 +305,8 @@ async function renderX(browser, theme, themeCss, nAcc, outDir, report) {
       const fontStatus = await page.settle(25000);
       await page.evaluate(() => { window.__xt?.(); window.__hug?.(); });
       const qa = await page.evaluate(qaInPage, { maxHeight });
+      const seen = await page.evaluate(`(${measureLook})({ root: document.querySelector('.page'), width: ${X_TEXT.width} })`);
+      for (const msg of lookIssues(seen)) qa.issues.push({ level: 'warn', where: '观感', msg });
       if (fontStatus === 'timeout') qa.issues.push({ level: 'warn', where: '字体', msg: '等待网络字体超时，部分文字可能使用了回退字体' });
       entries = await renderStrips(page, qa, 0, entry, outDir, X_TEXT);
       const figs = (content.x?.blocks || []).filter((b) => b && 'figure' in b).length;

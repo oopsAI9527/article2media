@@ -74,6 +74,9 @@ if (half !== 1) {
   for (const x of runs) check(`精排封面开场 ${x.k} ${x.r}：0 错误`, x.code === 0, x.out);
   const page = fs.readFileSync(path.join(cd, 'book', '3-4', 'cards.html'), 'utf8');
   check('开场的样式不会挡住主题字体的 @import', page.indexOf('class="opener') > 0 && /<style>\s*(\/\*[\s\S]*?\*\/\s*)*@(import|font-face)/.test(page.slice(page.indexOf('</style>') + 8)), page.slice(0, 200));
+  // Every type has a composition of its own in print, and a frame of its own in each drawn look.
+  const pr = fs.readFileSync(path.join(results.find((j) => j.l === 'print').out, 'cards.html'), 'utf8');
+  check('精排：16 种卡型各有自己的版面，强调色对比度达标', deck.cards.every((x) => pr.includes(`class="pr pr-${x.type}`)) && !results.some((j) => j.l === 'print' && /观感/.test(j.text)));
   const c = clone(); c.cover = { title: '标题', opener: { kind: 'poster' } };
   check('手写外观写了 cover.opener → 提示只用于精排', validateCards(c, { source, dir, ratio: '3:4', look: 'pen' }).warnings.some((x) => /精排/.test(x)));
 }

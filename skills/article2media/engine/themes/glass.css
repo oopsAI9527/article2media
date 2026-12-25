@@ -68,6 +68,8 @@
 
 .cl-label { color: var(--acc-text); }
 .cl-box { border-radius: 50%; }
-.cl-guard { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-radius: var(--radius-sm); }
+.cl-guard { background: var(--guard-bg); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-radius: var(--radius-sm); }
 
 .pg-closing { border: 0; border-radius: var(--radius); background: rgba(255, 255, 255, .55); box-shadow: var(--glass-edge); margin-top: 6px; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #5b47d0; --op-i: #fff; --op-p: #fff; --op-pi: #1d1c1a; --op-a: #ffd1dd; --op-ai: #1d1c1a; --accent-1-text: #5b47d0; --accent-2-text: #b92f56; --accent-3-text: #126a9c; --accent-4-text: #0b7353; --accent-5-text: #9c4a0c; --accent-6-text: #8638bd; }

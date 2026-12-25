@@ -159,7 +159,15 @@ window.__hand = function (cfg) {
     // ---------- fit: the largest type the card can hold ----------
     // A notes page is written on rules: every block starts on a line, and only drawings, headings and boxes get air.
     const snap = () => { const r = 27.6 * parseFloat(card.style.getPropertyValue('--k')); for (const e of card.querySelectorAll('h1, .nk:not(.bs1)')) { const h = e.offsetHeight, next = e.nextElementSibling, air = e.tagName === 'H1' || e.matches('.nd, .ky') || next?.matches('.nd, .nh, .ky') ? 0.3 : 0.02; e.style.marginBottom = `${Math.ceil((h - r * 0.06 + r * air) / r) * r - h}px`; } };
-    const fits = () => (card.classList.contains('nt') && snap(), body.scrollHeight <= body.clientHeight + 0.5 && body.scrollWidth <= body.clientWidth + 0.5 &&
+    // Print cards run fills to the page edge on purpose, so there the words are measured instead of the boxes.
+    const wide = () => {
+      if (!card.classList.contains('pr')) return body.scrollWidth - body.clientWidth;
+      const R = card.getBoundingClientRect(), w = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), r = document.createRange();
+      let most = 0;
+      while (w.nextNode()) { if (!w.currentNode.data.trim()) continue; r.selectNodeContents(w.currentNode); for (const b of r.getClientRects()) most = Math.max(most, b.right - (R.right - 20), R.left + 8 - b.left); }
+      return most;
+    };
+    const fits = () => (card.classList.contains('nt') && snap(), body.scrollHeight <= body.clientHeight + 0.5 && wide() <= 0.5 &&
       [...body.querySelectorAll('[data-fit]')].every((e) => e.scrollWidth <= e.clientWidth + 1));
     const [lo, hi] = card.dataset.kind === 'cover' ? [0.7, 1.25] : [0.72, card.clientHeight > 900 ? 1.7 : 1.42]; // a 9:16 card has room for larger type
     let a = lo, b = hi;
@@ -169,8 +177,11 @@ window.__hand = function (cfg) {
       card.style.setProperty('--k', a);
     } else a = b;
     card.dataset.k = a.toFixed(3);
-    card.dataset.over = fits() ? 0 : Math.max(1, body.scrollHeight - body.clientHeight, body.scrollWidth - body.clientWidth);
-    const used = [...body.children].reduce((h, e) => h + e.offsetHeight, 0); // (a notes page is one block, so this is its written height)
+    card.dataset.over = fits() ? 0 : Math.max(1, body.scrollHeight - body.clientHeight, Math.ceil(wide()));
+    // How much the words themselves fill: anything stretched to the height of the card is measured unstretched.
+    if (card.matches('.pr, .dr')) { card.dataset.raw = ''; for (const e of body.children) e.style.setProperty('flex', 'none', 'important'); }
+    const used = [...body.children].reduce((h, e) => h + e.offsetHeight, 0);
+    if (card.dataset.raw !== undefined) { delete card.dataset.raw; for (const e of body.children) e.style.removeProperty('flex'); } // (a notes page is one block, so this is its written height)
     card.dataset.used = (used / body.clientHeight).toFixed(3);
     if (wob) for (const w of card.querySelectorAll('[data-w]')) settle(w);
 
@@ -195,9 +206,38 @@ window.__hand = function (cfg) {
     };
     const arrowHead = (tip, ang, size, color, w) => { for (const d of [2.58, -2.62]) { const t = ang + d + sym(0.12 * Math.min(1, wob)), n = size * (1 + sym(0.12)); ink(quad([tip[0] + Math.cos(t) * n, tip[1] + Math.sin(t) * n], [tip[0] + Math.cos(t) * n * 0.45, tip[1] + Math.sin(t) * n * 0.45 + sym(0.8) * wob], tip), color, w, { amp: 0.3 }); } };
 
+    const drawn = card.classList.contains('dr'), hatch = cfg.hatch && drawn; // lecture notes keep their own way of filling and marking
+    const slab = (d, c) => { for (const k of ['slab0', 'slab']) under.append(el('path', { class: k, d, fill: COLOR(c) })); };
+    // A slab of solid marker behind white lettering: a few overlapping strokes, so its edge is uneven.
+    for (const e of card.querySelectorAll('[data-band]')) {
+      let { x, y, w, h } = box(e);
+      if (e.dataset.bleed !== undefined) { const r = e.dataset.bleed === 'both' ? o.width + 8 : x + w + 8; x = -8; w = r - x; }
+      const n = drift(), m = drift(), top = [], bot = [], N = Math.ceil(w / 14);
+      for (let i = 0; i <= N; i++) { const q = x + (w * i) / N; top.push([q, y + n(i * 0.3) * 1.8]); bot.unshift([q - 3 + rnd() * 3, y + h + m(i * 0.3) * 1.8]); }
+      slab(`M${[...top, ...bot].map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`, e.dataset.band);
+    }
+    for (const e of card.querySelectorAll('[data-disc]')) {
+      const b = box(e), pad = Number(e.dataset.pad ?? 6), wide = b.w > b.h * 1.25, ry = wide ? b.h / 2 + pad * 0.5 : Math.max(b.w, b.h) / 2 + pad * 0.3, rx = wide ? b.w / 2 + pad : ry, n = drift(), P = [];
+      for (let i = 0; i < 48; i++) { const t = (i / 48) * 6.2832, g = 1 + n(i * 0.35) * 0.025; P.push(`${(b.x + b.w / 2 + Math.cos(t) * rx * g).toFixed(1)} ${(b.y + b.h / 2 + Math.sin(t) * ry * g).toFixed(1)}`); }
+      slab(`M${P.join('L')}Z`, e.dataset.disc);
+    }
+    for (const e of card.querySelectorAll('[data-bubble]')) {
+      // A speech bubble; its tail points down to the left, at whoever is speaking.
+      const { x, y, w, h } = box(e), r = 12, side = !!e.closest('.tell'), tail = side ? [[x, y + h * 0.78], [x - 17, y + h * 0.92], [x, y + h * 0.52]] : [[x + 62, y + h], [x + 34, y + h + 20], [x + 36, y + h]];
+      const P = [[x + r, y], [x + w - r, y + sym(1.5)], [x + w - 2, y + 3], [x + w, y + r], [x + w + sym(1.5), y + h - r], [x + w - 3, y + h - 2], [x + w - r, y + h], ...(side ? [] : tail), [x + r, y + h + sym(1)], [x + 3, y + h - 3], [x, y + h - (side ? 6 : r)], ...(side ? tail : []), [x + sym(1), y + r], [x + 3, y + 2], [x + r + 3, y]];
+      const D = `M${P.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
+      if (cfg.shadow) under.append(el('path', { class: 'shade', d: D, transform: 'translate(5 6)', fill: '#c9ccd1' }));
+      under.append(el('path', { d: D, fill: `var(--${e.dataset.boxFill})` }));
+      ink(P, e.dataset.bubble, pen);
+    }
     for (const e of card.querySelectorAll('[data-box]')) {
       const { x, y, w, h } = box(e), c = e.dataset.box, j = () => sym(1.6) * wob, over1 = () => (wob ? 2 + rnd() * 4 : 0), r = wob ? 5 + rnd() * 5 : 0;
-      if (e.dataset.boxFill) {
+      if (cfg.shadow && drawn && e.dataset.dash === undefined && c !== 'none') under.append(el('path', { class: 'shade', d: `M${x + 6} ${y + h}L${x + w} ${y + h}L${x + w} ${y + 6}L${x + w + 6} ${y + 7}L${x + w + 6} ${y + h + 6}L${x + 7} ${y + h + 6}Z`, fill: '#c9ccd1' }));
+      if (e.dataset.double !== undefined) { const d = 5; for (const [a, b] of [[[x + d, y + d], [x + w - d, y + d]], [[x + w - d, y + d], [x + w - d, y + h - d]], [[x + w - d, y + h - d], [x + d, y + h - d]], [[x + d, y + h - d], [x + d, y + d]]]) ink(line(...a, ...b), c, pen * 0.55); }
+      if (e.dataset.boxFill && hatch) { // chalk is laid on its side and rubbed across in strokes
+        const step = 7, col = { wash1: 'c1', wash2: 'c2', wash3: 'c3' }[e.dataset.boxFill] || 'ink';
+        for (let t = step; t < w + h; t += step + sym(1)) { const x1 = Math.min(w, t), y1 = t - x1, y2 = Math.min(h, t), x2 = t - y2; if (Math.abs(x1 - x2) > 4) under.append(el('path', { class: 'hatch', d: outline(line(x + x1 - 2, y + y1 + 2, x + x2 + 2, y + y2 - 2), 2.6, { amp: 0.8 }), fill: COLOR(col) })); }
+      } else if (e.dataset.boxFill) {
         const d = 3 * wob;
         under.append(el('path', { class: 'wash', d: `M${x + 2 + sym(d)} ${y + 2 + sym(d)}L${x + w - 2 + sym(d)} ${y + 2 + sym(d)}L${x + w - 1 + sym(d)} ${y + h - 1 + sym(d)}L${x + 1 + sym(d)} ${y + h - 2 + sym(d)}Z`, fill: `var(--${e.dataset.boxFill})` }));
       }
@@ -219,6 +259,8 @@ window.__hand = function (cfg) {
     for (const e of card.querySelectorAll('[data-rule]')) { const { x, y, w, h } = box(e); ink(line(x + sym(2) * wob, y + h, x + w - (wob ? rnd() * 8 : 0), y + h + sym(1.5) * wob), e.dataset.rule, e.dataset.rule === 'muted' ? pen * 0.55 : pen); }
     for (const e of card.querySelectorAll('[data-side]')) { const { x, y, h } = box(e); ink(line(x + 1, y + 1, x + 1 + sym(1.5) * wob, y + h - 1), e.dataset.side, pen * 1.5); }
     for (const e of card.querySelectorAll('[data-hl]')) for (const r of rows(e)) {
+      if (e.closest('[data-band], .tell')) continue; // on a coloured ground the word changes colour instead (CSS)
+      if (hatch) { ink(line(r.x, r.y + r.h / 2 + r.fs * 0.62, r.x + r.w, r.y + r.h / 2 + r.fs * 0.6), `hl-${e.dataset.hl}`, pen * 1.1, { amp: 1 }); continue; }
       // One or two passes of a chisel tip: slanted ends, translucent, a bit off the line.
       const h = r.fs * cfg.hl, y = r.y + r.h / 2 + r.fs * cfg.hlY, sl = wob ? 2 + rnd() * 3 : 0, x1 = r.x - 2 - rnd() * 3 * wob, x2 = r.x + r.w + 1 + rnd() * 4 * wob, t = sym(1.6) * wob;
       const n1 = drift(), n2 = drift(), N = Math.max(4, Math.round((x2 - x1) / 9)), top = [], bot = [];

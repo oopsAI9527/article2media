@@ -110,3 +110,7 @@
 /* Opener: ground, object and one loud accent (lib/openers.mjs). */
 :root { --op-g: #291b32; --op-i: #f7ece2; --op-p: #fffaf4; --op-pi: #291b32; --op-a: #fcc2b2; --op-ai: #291b32; }
 .page.m > .opener + :is(.pg-part, .pg-intro) { margin-top: 0; }
+/* X text: the dark head is this theme's signature, whatever the kind of piece */
+.xt[class*="xk-"] .xt-head { background: var(--dk); color: var(--dk-ink); padding-bottom: 28px !important; }
+.xt[class*="xk-"] .xt-head :is(.pg-top, .pg-title), .xt[class*="xk-"] .pg-top > span { color: inherit; }
+.xt.xk-news .pg-top > span:last-child { background: var(--peach); color: var(--dk); }

@@ -95,7 +95,7 @@ const tmpContent = (patch) => {
       check('--x text：上次留下的旧竖条和完整版的 page-NN.html 删掉了', !fs.existsSync(path.join(xo, 'x-02-1.png')) && !fs.existsSync(path.join(xo, 'page-01.html')), fs.readdirSync(xo).join(' '));
       const bh = fs.existsSync(path.join(xo, 'x.html')) ? fs.readFileSync(path.join(xo, 'x.html'), 'utf8') : '';
       check('--x text：一整条页面，页眉写内容类型；原文节选带「原文」标签、短评、有序列表、表格、关键句、图都在；页脚说明原文只删不改',
-        /class="page m xt"/.test(bh) && /要点 · 编者解读/.test(bh) && /class="xt-who">原文/.test(bh) && /class="xt-chip">解读/.test(bh) && /<ol class="xt-list">/.test(bh)
+        /class="page m xt xk-report"/.test(bh) && /要点 · 编者解读/.test(bh) && /class="xt-who">原文/.test(bh) && /class="xt-chip">解读/.test(bh) && /<ol class="xt-list">/.test(bh)
         && /class="xt-table"/.test(bh) && /class="xt-key/.test(bh) && /file:\/\/[^"]*\/xdraft\/pic\.png/.test(bh) && /标「原文」的段落摘自原文，只删不改/.test(bh), bh.slice(0, 600));
       rb = run([xc, '--x', 'text', '--page', '1', '--out', path.join(xd2, 'xp'), '--html-only']);
       check('--x text 加 --page → 报错：文字版是一整条，不分页', rb.code !== 0 && /--page/.test(rb.out), rb.out);

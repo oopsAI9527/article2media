@@ -73,7 +73,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs <目录>              # 出图 → <�
 node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs --blocks            # 列出积木；--looks 样式，--openers 开场，--icons 图标
 node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs <目录> --look atlas --out <目录>/guide-atlas   # 换一种样式再出一份
 ```
-4. 按报告改 `guide.json`，直到 0 个错误。再按 aesthetics.md 第 6 节逐张看图：缩小后认不认得出主角，线有没有连对，图注和图是不是一回事，有没有哪一块太空。
+4. 按报告改 `guide.json`，直到 0 个错误。再按 aesthetics.md 第 7 节逐张看图：缩小后认不认得出主角，线有没有连对，图注和图是不是一回事，有没有哪一块太空。
 
 - 大小固定 940×4096，正好是 X 保留的最长边，原图不会被缩小。`--scale 2` 出两倍大小，只适合自己存或打印，不要发 X。
 - X 手机 App 默认先显示 2048 的版本，字会偏小，读者点开后要选载入 4K 原图才最清楚。交付时把这点告诉用户。在意不放大就能读的，改用分屏版 `--x`。
@@ -83,7 +83,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/guide.mjs <目录> --look atlas --out <目录>/
 ## 4. 检查与修正
 出图、发现问题、改 content.json、再出图，算一轮；通常 1–2 轮。只跑 check.mjs 不算。
 1. ✗（图内溢出、文字截断、元素重叠、图片加载失败）必须修：缩短图内文字、减少项目，或换一种图。⚠「末行只剩一个字」给那句话增减两三个字；⚠「页面过高」拆成两页。
-2. **亲眼看图**：用 Read 打开每张 PNG，按 aesthetics.md 第 6 节看。再看图能不能一眼看懂、图和图注是不是一回事、有没有哪节太空或太挤。
+2. **亲眼看图**：用 Read 打开每张 PNG，按 aesthetics.md 第 7 节看。再看图能不能一眼看懂、图和图注是不是一回事、有没有哪节太空或太挤。
 3. 只改 `content.json`（写法见 `../article-rewrite/references/content-schema.md`、`figures.md`）或 `guide.json`，然后重新渲染。不要手改 HTML。
 
 ## 5. 交付

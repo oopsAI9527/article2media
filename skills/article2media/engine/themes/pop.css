@@ -82,3 +82,5 @@
 /* The display face is for big headlines only; sentences and small titles use the body face */
 .pg-closing, .cl-title, .qt-text, .p-quote .q { font-family: var(--font-body); font-weight: 900; }
 .p-quote .q { font-weight: 400; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #d91a26; --op-i: #fff; --op-p: #fff; --op-pi: #111; --op-a: #ffd800; --op-ai: #111; }

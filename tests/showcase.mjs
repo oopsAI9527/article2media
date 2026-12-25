@@ -3,6 +3,8 @@
 //   docs/showcase.jpg   the three outputs side by side (long image, X strips, X text, cards in four looks)
 //   docs/notes.jpg      the lecture-notes example, three pages
 //   docs/cards.jpg      the 16 card types in the pen look
+//   docs/cards-print.jpg, docs/card-looks.jpg   the 16 types in print; whiteboard and blackboard
+//   docs/x-kinds.jpg    the same X draft set as each of the five kinds
 //   docs/openers.jpg    the 8 openers, each in another theme
 //   docs/guide.jpg      the first illustrated-manual sheet in the five looks
 //   node tests/showcase.mjs [输出目录]
@@ -16,7 +18,8 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'a2m-showcase-'));
 const long = path.join(ROOT, 'skills', 'article-rewrite', 'examples', 'dan-koe.json');
 const cards = path.join(ROOT, 'skills', 'knowledge-cards', 'examples', 'gallery');
 const at = (...p) => path.join(tmp, ...p);
-const looks = [['marker', '6'], ['chalk', '4'], ['print', '7']];
+const looks = [['marker', '0,3,6,12'], ['chalk', '0,4,5,12'], ['print', '']];
+const KINDS = ['story', 'tutorial', 'list', 'report', 'news'];
 const LOOKS = ['poster', 'blocks', 'atlas', 'blueprint', 'mono'];
 /** The 8 openers as covers of a one-card set, each in the theme that suits it. */
 const OPEN = [
@@ -42,13 +45,14 @@ await Promise.all([
   (async () => {
     await run('render.mjs', [path.join(path.dirname(long), '29meat-claude-code.json'), '--theme', 'midnight', '--page', '1', '--scale', '1', '--out', at('long')]);
     await run('render.mjs', [long, '--theme', 'dusk', '--x', '--page', '1', '--out', at('split')]);
-    await run('render.mjs', [long, '--theme', 'quiet', '--x', 'text', '--out', at('text')]);
+    await run('render.mjs', [long, '--theme', 'editorial', '--x', 'text', '--out', at('text')]);
   })(),
   run('cards.mjs', [cards, '--look', 'pen', '--out', at('pen')]),
   ...LOOKS.map((l) => run('guide.mjs', [path.join(ROOT, 'skills', 'long-image', 'examples', 'guide'), '--look', l, '--only', '1', '--out', at('guide', l)])),
   openers(),
   run('cards.mjs', [path.join(cards, '..', 'notes'), '--out', at('notes')]),
-  (async () => { for (const [l, n] of looks) await run('cards.mjs', [cards, '--look', l, '--theme', 'dusk', '--only', n, '--out', at(l)]); })(),
+  (async () => { for (const [l, n] of looks) await run('cards.mjs', [cards, '--look', l, '--theme', 'dusk', ...(n ? ['--only', n] : []), '--out', at(l)]); })(),
+  ...KINDS.map((k) => { fs.mkdirSync(at('xk', k), { recursive: true }); const c = JSON.parse(fs.readFileSync(long, 'utf8')); c.x.kind = k; fs.writeFileSync(at('xk', k, 'content.json'), JSON.stringify(c)); return run('render.mjs', [at('xk', k, 'content.json'), '--theme', 'editorial', '--x', 'text', '--out', at('xk', k, 'o')]); }),
 ]);
 const files = (d, re) => fs.readdirSync(at(d)).filter((f) => re.test(f)).sort().map((f) => at(d, f));
 const strips = files('split', /^x-01-\d+\.(png|jpe?g)$/), text = files('text', /^x-01-\d+\.(png|jpe?g)$/);
@@ -74,6 +78,10 @@ main{display:grid;grid-template-columns:repeat(4,400px);gap:38px 30px;padding:44
 b{display:block;font-size:25px;color:#1d1d1b;margin:14px 0 3px} span{font-size:17px;color:#77746c}`;
 await snap(`<!doctype html><meta charset="utf-8"><style>${css}</style><main>${tiles.map(([t, d, imgs, fit]) => `<figure><div class="shot ${fit}">${imgs.map((f) => `<img src="${url(f)}">`).join('')}</div><b>${t}</b><span>${d}</span></figure>`).join('')}</main>`, path.join(outDir, 'showcase.jpg'), tmp);
 await snap(`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#D9D5CA} main{display:grid;grid-template-columns:repeat(4,440px);gap:20px;padding:24px;width:max-content} img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 18px rgba(40,36,28,.16)}</style><main>${files('pen', /^card-(0[1-9]|1\d)\.png$/).map((f) => `<img src="${url(f)}">`).join('')}</main>`, path.join(outDir, 'cards.jpg'), tmp);
+const grid = (n, w, list, name) => snap(`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#D9D5CA} main{display:grid;grid-template-columns:repeat(${n},${w}px);gap:20px;padding:24px;width:max-content;align-items:start} img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 18px rgba(40,36,28,.16)}</style><main>${list.map((f) => `<img src="${url(f)}">`).join('')}</main>`, path.join(outDir, name), tmp);
+await grid(4, 440, files('print', /^card-(0[1-9]|1\d)\.png$/), 'cards-print.jpg');
+await grid(4, 440, [...files('marker', /^card-\d+\.png$/), ...files('chalk', /^card-\d+\.png$/)], 'card-looks.jpg');
+await grid(5, 400, KINDS.map((k) => at('xk', k, 'o', 'x-01-1.png')), 'x-kinds.jpg');
 await snap(`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#D9D5CA} main{display:grid;grid-template-columns:repeat(3,600px);gap:24px;padding:28px;width:max-content} img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 18px rgba(40,36,28,.16)}</style><main>${files('notes', /^card-\d+\.png$/).map((f) => `<img src="${url(f)}">`).join('')}</main>`, path.join(outDir, 'notes.jpg'), tmp);
 await snap(`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#D9D5CA} main{display:grid;grid-template-columns:repeat(5,380px);gap:20px;padding:24px;width:max-content} img{width:100%;display:block;border-radius:8px;box-shadow:0 6px 18px rgba(40,36,28,.16)}</style><main>${LOOKS.map((l) => at('guide', l, 'page-01.png')).map((f) => `<img src="${url(f)}">`).join('')}</main>`, path.join(outDir, 'guide.jpg'), tmp);
 await snap(`<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#D9D5CA} main{display:grid;grid-template-columns:repeat(4,440px);gap:20px;padding:24px;width:max-content} img{width:100%;display:block;border-radius:8px}</style><main>${OPEN.map((_, i) => `<img src="${url(at('op', String(i), 'o', 'card-00.png'))}">`).join('')}</main>`, path.join(outDir, 'openers.jpg'), tmp);

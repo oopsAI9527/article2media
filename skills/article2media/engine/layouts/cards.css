@@ -2,8 +2,9 @@
    still fits: a short card gets big writing, a dense one small, never an overflow. Frames, rules and arrows are drawn
    by hand.js on two svg layers (.under below the text, .over above it). */
 * { box-sizing: border-box }
-body { margin: 0; width: max-content; background: #dcd8cf; --ink: #14151c; --muted: #77736a; --paper: #fdfbf5; --c1: #2450a4; --c2: #c5322d; --c3: #22744a;
-  --soft: #eef2fb; --wash1: #dfe9fb; --wash2: #fbdcd6; --wash3: #eaf5ec; --hl-y: #ffe45c; --hl-p: #ffb3c4; --hl-g: #aee8b4; --hl-b: #a9d8f8; --grid: #c9d3de }
+body { margin: 0; width: max-content; background: #dcd8cf;
+ }
+/* the pens' own colours; the print look keeps the theme's */ :where(body:not(.k-print)) { --ink: #14151c; --muted: #77736a; --paper: #fdfbf5; --c1: #2450a4; --c2: #c5322d; --c3: #22744a; --soft: #eef2fb; --wash1: #dfe9fb; --wash2: #fbdcd6; --wash3: #eaf5ec; --hl-y: #ffe45c; --hl-p: #ffb3c4; --hl-g: #aee8b4; --hl-b: #a9d8f8; --grid: #c9d3de  }
 main { display: grid; grid-template-columns: repeat(4, 540px); gap: 14px; width: max-content }
 article { position: relative; width: 540px; padding: 26px 30px 15px; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); overflow: hidden; overflow-wrap: anywhere; isolation: isolate; line-break: strict;
   font: 400 calc(16px * var(--k, 1))/1.5 var(--f-body); --f-body: 'Card Pen', 'Kaiti SC', sans-serif; --f-lab: 'Card Pen', 'Kaiti SC', sans-serif; --f-head: 'Card Pen', 'Kaiti SC', sans-serif; --w-lab: 700 }

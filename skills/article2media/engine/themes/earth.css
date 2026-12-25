@@ -5,7 +5,7 @@
   --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --bg: #F3EADF;
   --ink: #3A2A21;
-  --muted: #8B7566;
+  --muted: #705c4e;
   --rule: #DCCBB8;
   --rule-soft: #E8DCCD;
   --fig-bg: #EADCCB;
@@ -19,8 +19,10 @@
   --guard-muted: #BBA491;
   --accent-1: #B2532A;
   --accent-2: #6A7838;
-  --accent-3: #B07B2C;
+  --accent-3: #916218;
   --accent-4: #865D48;
   --accent-5: #9A3C2A;
   --accent-6: #5E7360;
 }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #a0481f; --op-i: #fff8ee; --op-p: #fbf6ef; --op-pi: #3a2a21; --op-a: #f9d68b; --op-ai: #3a2a21; --accent-1-text: #a0481f; --accent-2-text: #566328; --accent-3-text: #855609; --accent-4-text: #7a523e; --accent-5-text: #9a3c2a; --accent-6-text: #4c604e; }

@@ -7,7 +7,7 @@
   --font-label: 'Courier Prime', ui-monospace, monospace;
   --bg: #E8DFCF;
   --ink: #2A2520;
-  --muted: #6F6556;
+  --muted: #5c5345;
   --rule: #B7A88F;
   --rule-soft: #D9CDB8;
   --fig-bg: #FFFDF7;
@@ -29,8 +29,8 @@
   --cl-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --accent-1: #D2382C;
   --accent-2: #2E7DB5;
-  --accent-3: #2E8B6E;
-  --accent-4: #C46A1C;
+  --accent-3: #27795F;
+  --accent-4: #A85812;
   --accent-5: #8A55B0;
   --accent-6: #B5466E;
 }
@@ -68,10 +68,10 @@
 
 .sec-take { display: inline-block; padding: 8px 16px 10px; transform: rotate(-1deg); }
 /* Checklists on index cards */
-.cl-card { border-top: 0; box-shadow: var(--lift); background: linear-gradient(transparent 46px, var(--rule-soft) 46px 47px, transparent 47px) var(--card); }
+.cl-card { border-top: 0; box-shadow: var(--lift); background: linear-gradient(transparent 68px, var(--rule-soft) 68px 69px, transparent 69px) var(--card); }
 
 .cl-done { background: #F7F1E4; }
-.cl-guard { box-shadow: var(--lift); }
+.cl-guard { background: var(--guard-bg); box-shadow: var(--lift); }
 .cl-box { border-radius: 2px; border-width: 1.6px; }
 /* Receipt-style call to action */
 
@@ -79,3 +79,5 @@
 .pg-closing b { background: var(--sticky); }
 
 .pg-brand-name { font-family: var(--font-hand); font-weight: 400; font-size: 30px; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #b0301f; --op-i: #fffdf7; --op-p: #fffdf7; --op-pi: #2a2520; --op-a: #ffd65c; --op-ai: #2a2520; --accent-1-text: #b32a1f; --accent-2-text: #1f628f; --accent-3-text: #1d6a52; --accent-4-text: #944c0c; --accent-5-text: #74429a; }

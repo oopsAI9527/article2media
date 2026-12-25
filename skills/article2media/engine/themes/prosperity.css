@@ -5,7 +5,7 @@
   --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --bg: #F6EBDD;
   --ink: #3B2418;
-  --muted: #7D6152;
+  --muted: #6f5445;
   --rule: #C9A27E;
   --rule-soft: #E6D3BF;
   --fig-bg: #FFF8EF;
@@ -77,8 +77,10 @@
 /* Checklists */
 .cl-card { border-top: 0; background: var(--check) 0 0 / 10px 10px repeat-x, var(--card); padding-top: 10px; }
 
-.cl-guard { box-shadow: inset 0 0 0 3px var(--burgundy), inset 0 0 0 4.5px var(--gold); }
+.cl-guard { background: var(--guard-bg); box-shadow: inset 0 0 0 3px var(--burgundy), inset 0 0 0 4.5px var(--gold); }
 
 .pg-closing { border-top: 3px double var(--gold); border-bottom: 3px double var(--gold); font-family: 'Noto Serif SC', serif; font-weight: 900; color: var(--burgundy); }
 .pg-closing b { color: var(--haw); }
 .pg-brand-name { color: var(--burgundy); font-family: 'DM Serif Display', 'Noto Serif SC', serif; font-weight: 400; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #5e1224; --op-i: #fff3e4; --op-p: #fff8ef; --op-pi: #3b2418; --op-a: #f3b6c0; --op-ai: #3b2418; }

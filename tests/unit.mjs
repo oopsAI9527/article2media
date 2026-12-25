@@ -36,6 +36,15 @@ const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   check('开场里的数字也和原文核对', unsourcedNumbers({ opener: { kind: 'number', value: '4321' } }, '原文只提到 12 个。').some((x) => /4321/.test(x.value)));
   const m = { contrast: [{ text: '甲', ratio: 2 }], small: [{ text: '乙', pt: 5 }], hero: 2 };
   check('观感：对比度、小字、主角各有提示；主角只在第一屏查', lookIssues(m, { first: true }).length === 3 && lookIssues(m).length === 2 && !lookIssues({ contrast: [], small: [], hero: 5 }, { first: true }).length);
+  // Loud panels (openers, print cards, X text, closings) take their colours from every theme, so every theme must have them, readable.
+  const lum = (h) => { const v = h.length === 4 ? [...h.slice(1)].map((c) => c + c) : h.slice(1).match(/../g); const [r, g, b] = v.map((c) => { const x = parseInt(c, 16) / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const dir = path.join(LIB, '..', '..', 'themes'), weak = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.css'))) {
+    const css = fs.readFileSync(path.join(dir, f), 'utf8'), v = (k) => css.match(new RegExp(`--op-${k}: (#[0-9a-fA-F]{3,6});`))?.[1];
+    for (const [ink, ground, min] of [['i', 'g', 4.5], ['pi', 'p', 4.5], ['ai', 'a', 4.5], [v('n') ? 'n' : 'a', 'g', 3]]) if (!v(ink) || !v(ground) || cr(v(ink), v(ground)) < min) weak.push(`${f} ${ink}/${ground} ${v(ink) && v(ground) ? cr(v(ink), v(ground)).toFixed(1) : '缺'}`);
+  }
+  check('每套主题都有重色面板的配色，字读得清', !weak.length, weak.join('；'));
 }
 
 // ---------- rewrite vs article: English words ----------

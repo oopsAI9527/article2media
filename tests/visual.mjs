@@ -42,6 +42,7 @@ const NOTES = path.join(DECK, '..', 'notes');
 const CASES = [
   ...themes.map((t) => [t, 'render.mjs', [EXAMPLE, '--page', '1', '--theme', t, '--scale', '1'], { 'page-01.png': 'long-01.png' }]),
   ...['pen', 'marker', 'chalk'].map((l) => [`cards-${l}`, 'cards.mjs', [DECK, '--look', l, '--only', l === 'pen' ? '6,16' : '6'], l === 'pen' ? cardFiles('06', '16') : cardFiles('06')]),
+  ['cards-print', 'cards.mjs', [DECK, '--look', 'print', '--theme', 'editorial', '--only', '3'], cardFiles('03')],
   ['cards-notes', 'cards.mjs', [NOTES, '--only', '1'], cardFiles('01')], // both kinds of card share one stylesheet
   ['guide', 'guide.mjs', [path.join(ROOT, 'skills', 'long-image', 'examples', 'guide'), '--only', '1'], { 'page-01.png': 'page-01.png' }],
 ];

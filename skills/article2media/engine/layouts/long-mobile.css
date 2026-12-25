@@ -51,3 +51,10 @@ body:has(.m) { width: 540px; }
 .m .pg-src { font-size: 12px; max-width: none; }
 .m .pg-brand { text-align: left; }
 .m .pg-brand-name { font-size: 21px; }
+
+/* ---------- Rhythm ----------
+   Charts stay on the quiet ground; the sentence to remember, the figure to remember and the last word take the theme's loud
+   one. Two or three loud panels in a long page tell a skimming reader where to stop. */
+.m .fig-card:has(.fx-quote, .fx-stats) { background: var(--op-g); color: var(--op-i); --ink: var(--op-i); --ink-strong: var(--op-i); --muted: var(--op-i); --acc: var(--op-a); --on-acc: var(--op-ai); --acc-text: var(--op-n, var(--op-a)); --rule: color-mix(in srgb, var(--op-i) 40%, transparent); }
+.m .pg-closing { background: var(--op-g); color: var(--op-i); border: 0; border-radius: var(--radius); padding: 30px 26px 32px; margin-top: 10px; font-size: 24px; font-weight: 700; line-height: 1.55; text-align: left; text-wrap: pretty; }
+.m .pg-closing b { color: var(--op-n, var(--op-a)); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }

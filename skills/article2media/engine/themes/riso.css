@@ -25,10 +25,10 @@
   --blue: #0078BF;
   --yellow: #FFE14D;
   --rs-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  --accent-1: #E8318F;
+  --accent-1: #D81E7C;
   --accent-2: #0078BF;
-  --accent-3: #00935A;
-  --accent-4: #EE5A24;
+  --accent-3: #00804E;
+  --accent-4: #CC3F0C;
   --accent-5: #6C4BA6;
   --accent-6: #0091A0;
 }
@@ -46,7 +46,7 @@
 /* Page numbers sit on a paper chip so they stay readable over the plates */
 .pg-top span:last-child { background: var(--bg); padding: 1px 8px; color: var(--ink); }
 /* Titles: pink plate with a blue plate printed slightly off-register */
-.pg-title { color: var(--pink); text-shadow: 3px 2px 0 color-mix(in srgb, var(--blue) 70%, transparent); letter-spacing: -.01em; }
+.pg-title { color: var(--ink); text-shadow: 3px 2px 0 color-mix(in srgb, var(--pink) 60%, transparent); letter-spacing: -.01em; }
 .pg-title b {
   color: var(--blue); text-shadow: none;
   background: linear-gradient(transparent 58%, var(--yellow) 58% 90%, transparent 90%); -webkit-box-decoration-break: clone; box-decoration-break: clone;
@@ -79,3 +79,5 @@
 .pg-closing b { background: color-mix(in srgb, var(--yellow) 85%, transparent); }
 .qt-text, .cl-title { font-family: var(--font-body); }
 .pg-brand-name { color: var(--pink); }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #1d2a5c; --op-i: #f3eee3; --op-p: #faf7f0; --op-pi: #1d2a5c; --op-a: #ff7fbd; --op-ai: #1d2a5c; --accent-1-text: #c01670; --accent-2-text: #0067a3; --accent-3-text: #007045; --accent-4-text: #b83c0c; --accent-5-text: #5c3d96; --accent-6-text: #006f7b; }

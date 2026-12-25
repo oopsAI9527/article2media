@@ -5,7 +5,7 @@
   --font-body: -apple-system, 'SF Pro Text', 'PingFang SC', 'Noto Sans SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --bg: #FFFFFF;
   --ink: #1C1C1E;
-  --muted: #8A8A8E;
+  --muted: #6b6b70;
   --rule: #E5E5EA;
   --rule-soft: #EFEFF4;
   --fig-bg: #F5F5F7;
@@ -21,7 +21,7 @@
   --card-shadow: 0 0 0 1px #E5E5EA;
   --guard-bg: #F5F5F7;
   --guard-ink: #1C1C1E;
-  --guard-muted: #8A8A8E;
+  --guard-muted: #6b6b70;
   --guard-x: #FF3B30;
   --memo-tint: #E3A600;
   --memo-mark: rgba(255, 204, 0, .38);
@@ -35,7 +35,7 @@
   --accent-6: #BF5AF2;
 }
 /* Navigation bar: "‹ <folder>" on the left, page number on the right */
-.pg-top { color: var(--memo-tint); font-weight: 600; font-size: 15px; letter-spacing: 0; }
+.pg-top { color: #8a6500; font-weight: 600; font-size: 15px; letter-spacing: 0; }
 .pg-top { font-size: 17px; }
 .pg-top span:first-child::before { content: "‹"; font-size: 1.7em; font-weight: 400; line-height: 0; vertical-align: -.12em; margin-right: 8px; }
 
@@ -63,7 +63,7 @@ p b, li b, .q b, .pg-intro b, .pg-closing b {
 .cl-box { flex-basis: 18px; height: 18px; margin-top: .2em; }
 .cl-card { box-shadow: none; border: 0; border-radius: var(--radius); background: var(--fig-bg); }
 
-.cl-label { color: var(--memo-tint); }
+.cl-label { color: #8a6500; }
 .cl-card { border-top: 0; }
 .cl-done { background: transparent; border-top: .5px solid var(--rule); }
 .cl-guard { border: 1.5px solid #FFD5D1; background: #FFF5F4; color: var(--ink); }
@@ -77,3 +77,5 @@ p b, li b, .q b, .pg-intro b, .pg-closing b {
 .pg-closing { border-top: .5px solid var(--rule); border-bottom: .5px solid var(--rule); font-weight: 600; }
 
 .pg-brand-name { font-weight: 700; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #ffd233; --op-i: #1c1c1e; --op-p: #fff; --op-pi: #1c1c1e; --op-a: #0a5fd0; --op-ai: #fff; --op-n: #1c1c1e; }

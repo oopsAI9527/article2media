@@ -10,6 +10,7 @@ import { plain } from './lib/markup.mjs';
 import { loadBrand, resolveBrand, brandCss } from './lib/brand.mjs';
 import { findSource } from './lib/source-check.mjs';
 import { launchBrowser } from './lib/chrome.mjs';
+import { measureLook } from './lib/aesthetics.mjs';
 import { LOOKS, PAPERS, RATIO_NAMES, TYPES, ratioHeight, validateCards } from './lib/cards/schema.mjs';
 import { DOODLES } from './lib/cards/doodles.mjs';
 import { bare } from './lib/cards/notebook.mjs';
@@ -109,6 +110,10 @@ try {
     else if (c.idx && c.k < 0.88) issues.push(['warn', `${at}：内容太密，正文只有 ${(16 * c.k * 2).toFixed(0)}px（1080 宽），手机上费眼。精简或拆开`]);
     else if (c.idx && c.used < 0.72) issues.push(['warn', `${at}：内容只占 ${Math.round(c.used * 100)}% 的高度，偏空。补上例子、details 或批注`]);
     for (const t of c.lone) issues.push(['warn', `${at}：「${t}…」末行只剩一两个字，增减两三个字`]);
+  }
+  if (look === 'print') { // the drawn looks have fixed colours; here they come from a theme
+    const bad = await page.evaluate(`[...document.querySelectorAll('article.pr')].flatMap((a) => (${measureLook})({ root: a, width: ${W} }).contrast.map((x) => ({ ...x, n: Number(a.dataset.card) })))`);
+    for (const x of bad.filter((b) => !pick || pick.has(b.n)).sort((a, b) => a.ratio - b.ratio).slice(0, 4)) issues.push(['warn', `观感：${x.n ? `第 ${x.n} 张` : '封面'}「${x.text}」和底色太接近（对比度 ${x.ratio}，正文要 4.5，大字要 3）`]);
   }
   const fonts = look === 'print' ? {} : await page.usedFonts({ 标题: 'article:last-child h1 .tk', 正文: 'article:last-child .c-body .tk' });
   if (look !== 'print' && !Object.values(fonts).every((f) => /yozai|LXGW/i.test(f[0]?.familyName + f[0]?.postScriptName))) issues.push(['error', `内置手写字体没有生效：${JSON.stringify(Object.values(fonts).map((f) => f[0]?.familyName))}`]);

@@ -5,7 +5,7 @@
   --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --bg: #F0EEE9;
   --ink: #2F2D2A;
-  --muted: #8C877F;
+  --muted: #6b665f;
   --rule: #DBD7CF;
   --rule-soft: #E5E1DA;
   --fig-bg: #F8F7F3;
@@ -21,12 +21,14 @@
   --guard-bg: #3A3833;
   --guard-ink: #F0EEE9;
   --guard-muted: #ABA59A;
-  --accent-1: #6E8E79;
-  --accent-2: #6B84A3;
-  --accent-3: #B07A5E;
-  --accent-4: #8C7393;
-  --accent-5: #A08848;
-  --accent-6: #5C8A8A;
+  --accent-1: #5b7a66;
+  --accent-2: #5a7391;
+  --accent-3: #9c6549;
+  --accent-4: #80688a;
+  --accent-5: #83702f;
+  --accent-6: #4d7a7a;
 }
 .pg-title { letter-spacing: .03em; }
 .sec-h { letter-spacing: .03em; }
+/* first screen and loud panels (openers.css); text in an accent colour */
+:root { --op-g: #4f6c59; --op-i: #fff; --op-p: #fff; --op-pi: #2f2d2a; --op-a: #f8e7c6; --op-ai: #2f2d2a; --accent-1-text: #4f6c59; --accent-2-text: #4d6583; --accent-3-text: #8d5a40; --accent-4-text: #70587a; --accent-5-text: #75611f; --accent-6-text: #3f6c6c; }
