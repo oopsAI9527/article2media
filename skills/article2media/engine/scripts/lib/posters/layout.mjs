@@ -292,7 +292,7 @@ export function redlineParts(text) {
 export const redlineResult = (text) => redlineParts(text).filter((s) => s.k !== 'del').map((s) => s.t).join('');
 export const redlineOriginal = (text) => redlineParts(text).filter((s) => s.k !== 'ins').map((s) => s.t).join('');
 
-export function posterHtml(d, { handle = '' } = {}) {
+function posterHtml(d, { handle = '' } = {}) {
   const pal = PALETTES[d.type], { root, body, attr = '' } = POSTERS[d.type](d, pal[d.palette] || Object.values(pal)[0], { handle });
   return `<section class="poster" data-type="${d.type}" ${attr} style="${root}">\n${body}\n</section>`;
 }

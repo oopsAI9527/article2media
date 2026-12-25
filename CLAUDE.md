@@ -35,6 +35,8 @@ article2media/
 │   └── <capability>/            # SKILL.md, agents/openai.yaml, references/, scripts/ (thin wrappers), examples/ (fixtures used by tests and as model examples)
 ├── tests/                       # run-all.mjs (parallel runner) → parts/*.mjs; unit.mjs, visual.mjs + baseline/, eval-score.mjs + model-eval.md, theme-sheet.mjs, showcase.mjs
 ├── scripts/install.sh           # dependency check; downloads nothing
+├── .github/                     # test.yml (Ubuntu, Windows, macOS), issue and PR templates
+├── CONTRIBUTING.md              # for people; this file is for Claude
 ├── experiments/, examples-work/, article2media-out/   # gitignored
 ```
 
@@ -53,6 +55,7 @@ article2media/
 - **Content and style are separate.** Layout CSS + theme CSS (variables plus small overrides, loaded last), screenshotted in headless Chrome via the DevTools protocol (`lib/chrome.mjs`).
 - **Fonts.** Themes `@import` web fonts; `fonts.mjs` (an explicit command) mirrors them into `<cache>/fonts` and `goto` swaps them in. Rendering never downloads. Card fonts are bundled.
 - **Image generation** (`lib/imagegen.mjs`): Codex CLI → OpenAI → Gemini, configurable; falls back on auth / quota / availability errors, never on a refusal. Optional: nothing requires it.
+- **Text files are read through `lib/text.mjs`** (`readClean`, `splitFrontMatter`): it removes the BOM and CRLF that Windows editors write. Don't match front matter by hand.
 - **Input:** `fetch.mjs` (`--kind article|video`) turns every source into `article.md`. Videos go through `lib/media/` (platform subtitles via yt-dlp, else local Whisper).
 
 ## Conventions
@@ -76,8 +79,10 @@ node tests/run-all.mjs --themes quiet     # the matrix for some themes (new them
 node tests/visual.mjs [--update]          # pixel regression against tests/baseline/ (needs local fonts)
 node tests/eval-score.mjs <dir> --ref <dir>   # score a model's 改写 → 手机长图 run (see tests/model-eval.md)
 node tests/theme-sheet.mjs                # regenerate docs/themes.jpg
-node tests/showcase.mjs                   # regenerate docs/{hero,guide,x,notes,cards,posters,openers}.jpg (hero() is the README header, the rest share one frame: panel(); both in tests/sheet.mjs)
+node tests/showcase.mjs                   # regenerate docs/{hero,social,guide,x,notes,cards,posters,openers}.jpg (hero() is the README header, the rest share one frame: panel(); both in tests/sheet.mjs)
 claude plugin validate .
 ```
+
+CI runs everything except the theme matrix, the structured cards and the pixel comparison, on three systems.
 
 Pass = every check ✓ and 0 layout errors per render. With local fonts installed (`fonts.mjs`) each render has its own Chrome cache and renders can run in parallel; without them they share `<cache>/http-cache`, so run one at a time. After changing a layout or theme, look at the rendered PNGs (and `review/` slices / `overview.jpg`), not just the test result.

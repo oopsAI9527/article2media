@@ -3,7 +3,7 @@ name: article2media
 description: 把文章或视频做成中文视觉内容的总入口，四种成品：手机长图（含图解手册）、X 长图（分屏版 / 文字版）、知识卡片（课堂笔记或 16 种结构卡）、图文海报（锐评榜、数据故事、一图一理、年历等 13 种，一张图讲一件事）。把 6 个可单独使用的能力串起来：文章抓取、视频转文字、改写（总结）、长图、知识卡片、图文海报。输入：X/Twitter 长文与线程、网页、微信公众号、本地 Markdown、粘贴的正文；抖音、YouTube、B 站链接、本地视频/音频、.srt/.vtt。另有批量处理、发布清单和发布数据记录。Use when the user gives an article, URL, long post, video link or file and wants it turned into 总结图, 长图, X 长图, 图解手册, 知识卡片, 课堂笔记, 手写笔记, 手写图解笔记, 小红书图文, 图文海报, 锐评榜 — or wants several of them (一键、组合、全套、一稿多发) — e.g. "把这篇文章做成图", "做成长图和知识卡片", "把这个抖音视频做成小红书", "这几篇都做成 X 长图".
 argument-hint: <url|视频链接|文件|粘贴的正文> [长图|X|图解手册|知识卡片|图文海报] [--style 主题名|all] [--look pen|marker|chalk|print] [--ratio 3:4|4:5|1:1|9:16] [--illustrate] [--verify]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/engine/scripts/doctor.mjs), Bash(node ${CLAUDE_SKILL_DIR}/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../article-fetch/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../video-transcript/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../article-rewrite/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../long-image/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../knowledge-cards/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../social-posters/scripts/*)
-version: "3.3.0"
+version: "3.3.1"
 ---
 
 # article2media：推荐组合

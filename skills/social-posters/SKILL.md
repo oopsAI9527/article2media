@@ -3,7 +3,7 @@ name: social-posters
 description: 图文海报：从文章或逐字稿里挑出最能让人开口、转发或收藏的那件事，做成一张 3:4 海报（1080×1440），一张图只讲一件事。13 种，每种有自己的版式和 3 套配色：锐评榜（从夯到拉）、数据故事、对号入座（你是哪种人）、改稿现场、一图一理、账单、人物志、对话实录、图鉴、拆解图、路线图、年历、头版。原话、摘录和数字逐条和原文核对，附总览图、发帖文案和图片描述。Use when the user wants 图文海报, 海报, 锐评榜, 排行榜, 从夯到拉, tier list, 数据图, 测试图, 你是哪种人, 四象限人格, 改稿对比, 金句图, 观点图, 小票, 账单图, 人物介绍图, 对话图, 图鉴, 拆解图, 地铁图, 路线图, 日历, 放假安排图, 报纸头版 for X or 小红书 from an article, URL, transcript or an existing posters.json; also to re-render posters in another palette (换配色).
 argument-hint: <article.md|posters.json|目录> [类型] [--palette 配色] [--only 1,3] [--out 目录]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "3.3.0"
+version: "3.3.1"
 ---
 
 # 图文海报（social-posters）

@@ -2,7 +2,7 @@
 
 把一篇文章或一条视频，做成读者愿意收藏和转发的中文图。用在 Claude Code 或 Codex 里，给一个链接就行。
 
-[![版本](https://img.shields.io/github/v/release/threerocks/article2media?label=%E7%89%88%E6%9C%AC&color=1c1c1a)](https://github.com/threerocks/article2media/releases) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-1c1c1a)](LICENSE) ![Node 22+](https://img.shields.io/badge/Node-22%2B-1c1c1a)
+[![版本](https://img.shields.io/github/v/release/threerocks/article2media?label=%E7%89%88%E6%9C%AC&color=1c1c1a)](https://github.com/threerocks/article2media/releases) [![自测](https://github.com/threerocks/article2media/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/threerocks/article2media/actions/workflows/test.yml) [![许可](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF-MIT-1c1c1a)](LICENSE) ![Node 22+](https://img.shields.io/badge/Node-22%2B-1c1c1a)
 
 [示例](#示例) · [安装](#安装) · [使用](#使用) · [常见问题](#常见问题) · [更新记录](CHANGELOG.md) · [English](#english)
 
@@ -56,6 +56,8 @@
 | ffmpeg | 处理视频、出 X 长图 |
 | yt-dlp | 读取 YouTube、B 站视频 |
 | mlx-whisper（Apple 芯片的 Mac） | 视频没有字幕时，在本机识别语音 |
+
+Mac、Windows、Linux 都能用。
 
 **2. 安装插件**
 
@@ -125,7 +127,7 @@ Claude Code / Codex skills that turn an article or video into Chinese images peo
 
 ## 致谢与许可
 
-代码采用 [MIT](LICENSE) 许可，参与开发见 [CLAUDE.md](CLAUDE.md)。
+代码采用 [MIT](LICENSE) 许可，参与开发见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 用到了 Whisper（mlx-whisper）、yt-dlp、FxTwitter、r.jina.ai 和 defuddle；繁简字表取自 [OpenCC](https://github.com/BYVoid/OpenCC)（Apache 2.0）；随包字体是悠哉字体和霞鹜漫黑（[SIL OFL 1.1](skills/article2media/engine/assets/card-fonts)）；主题参考了 aps 主题库和 lanshu-html-ppt-templates 的版式思路，CSS 全部重新编写。
 

@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { EXDIR, OUT, ROOT, SKILL, check, finish, lib, run } from './lib.mjs';
+import { EXDIR, OUT, ROOT, SKILL, check, exec, finish, lib, run, wrapper } from './lib.mjs';
 
 {
   const S = await import(pathToFileURL(path.join(SKILL, 'scripts', 'lib', 'source-check.mjs')).href);
@@ -35,6 +35,26 @@ import { EXDIR, OUT, ROOT, SKILL, check, finish, lib, run } from './lib.mjs';
   const es = spawnSync(process.execPath, [path.join(ROOT, 'tests', 'eval-score.mjs'), wd, '--json'], { encoding: 'utf8' });
   let ej = null; try { ej = JSON.parse(es.stdout); } catch {}
   check('eval-score：给出 0–100 的总分和四项分数', !!ej && ej.rows[0].total > 0 && Object.keys(ej.rows[0].parts).length === 4, es.stdout + es.stderr);
+}
+
+// A person's own file: saved by a Windows editor or not, its front matter is metadata and its title appears once.
+{
+  const own = ['---', 'title: "我的标题"', 'author: 张三', 'date: 2026-01-02', 'url: https://example.com/a', '---', '', '# 我的标题', '', '正文第一段。', '', '## 1. 小节', '', '- 列表', ''];
+  const fetchFile = (name, data) => {
+    const f = path.join(OUT, 'own', name), out = `${f}-out`;
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, data);
+    const r = exec(wrapper('article-fetch', 'fetch'), [f, '--out', out]);
+    return r.code === 0 ? fs.readFileSync(path.join(out, 'article.md'), 'utf8') : r.out;
+  };
+  const lf = fetchFile('lf.md', own.join('\n')), crlf = fetchFile('crlf.md', `\uFEFF${own.join('\r\n')}`);
+  check('本地 Markdown：自带的作者、日期、链接写进头信息，正文里不重复，标题只出现一次',
+    /^author: "张三"$/m.test(lf) && /^date: "2026-01-02"$/m.test(lf) && /^url: "https:\/\/example\.com\/a"$/m.test(lf) && lf.split('# 我的标题').length === 2 && lf.split('author:').length === 2 && lf.includes('## 1. 小节'), lf);
+  check('Windows 编辑器存的文件（CRLF、带 BOM）结果一样', lf === crlf, crlf);
+  const rule = fetchFile('rule.md', '---\n\n开头是一条分隔线。\n\n---\n\n后面是正文。\n');
+  check('开头只是一条分隔线 → 正文一字不丢', rule.includes('开头是一条分隔线。') && rule.includes('后面是正文。'), rule);
+  const html = fetchFile('a b#1 页.html', `<html><head><meta charset="utf-8"><title>页面标题</title></head><body><article><p>${'这是一段正文。'.repeat(80)}</p></article></body></html>`);
+  check('本地网页：路径里有空格、# 和中文也能打开', html.includes('这是一段正文。') && /页面标题/.test(html), html);
 }
 
 finish();

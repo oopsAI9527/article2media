@@ -145,7 +145,7 @@ const cropHint = (sz) => (sz.crop >= 0.03
   : '');
 
 /** Kept for callers that only need the orientation. */
-export const shapeFor = (aspect = '4:3') => {
+const shapeFor = (aspect = '4:3') => {
   const [w, h] = parseAspect(aspect);
   return w > h ? 'landscape' : w < h ? 'portrait' : 'square';
 };
@@ -155,7 +155,7 @@ export const shapeFor = (aspect = '4:3') => {
 //   auth / quota / unavailable   this provider cannot serve now → try the next available one
 //   refused                      the content was declined → report it; another provider is not asked behind the user's back
 //   request / other              our request or an unknown failure → report it
-export class ImageError extends Error {
+class ImageError extends Error {
   constructor(kind, message, { provider, status, transient = false } = {}) {
     super(message);
     this.name = 'ImageError';
@@ -166,7 +166,7 @@ const FALLBACK_KINDS = new Set(['auth', 'quota', 'unavailable']);
 const REFUSED_RE = /content[_ ]policy|safety|moderation|violat|not allowed|prohibited|blocked|refus|can(?:'|no)t (?:help|assist|create|generate)|sexual|harmful/i;
 
 /** Classify free text (Codex output, API messages without a usable status). */
-export function classifyMessage(msg = '') {
+function classifyMessage(msg = '') {
   if (REFUSED_RE.test(msg)) return 'refused';
   if (/\b401\b|\b403\b|unauthori[sz]ed|not logged in|log ?in|api[_ ]key|authenticat|credential|permission/i.test(msg)) return 'auth';
   if (/\b429\b|quota|rate.?limit|usage limit|billing|insufficient|exceeded|too many requests/i.test(msg)) return 'quota';
@@ -340,7 +340,7 @@ async function openai(prompt, aspect, opts = {}) {
   throw new ImageError('other', 'OpenAI 没有返回图片', { provider: 'openai' });
 }
 
-export const IMAGE_PROVIDERS = { codex, gemini, openai };
+const IMAGE_PROVIDERS = { codex, gemini, openai };
 
 const down = new Map(); // provider → ImageError that will not go away within this run (auth, quota, missing model)
 /** Test hook: forget detection and failures. */

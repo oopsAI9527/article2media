@@ -6,12 +6,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { plain } from './markup.mjs';
+import { readClean } from './text.mjs';
 
 /** The article a content.json was written from, if it sits next to it. */
 export function findSource(dir) {
   for (const f of ['article.md', 'article.zh.md']) {
     const p = path.join(dir, f);
-    if (fs.existsSync(p)) return { path: p, text: fs.readFileSync(p, 'utf8') };
+    if (fs.existsSync(p)) return { path: p, text: readClean(p) };
   }
   return null;
 }
@@ -39,7 +40,7 @@ const EN = {
 const SCALE = { 万: 1e4, 千: 1e3, 亿: 1e8, k: 1e3, m: 1e6, b: 1e9, thousand: 1e3, million: 1e6, billion: 1e9 };
 
 /** Every number the article states, as normalized strings ("2000", "1.5", "35", "12000"). */
-export function sourceNumbers(text) {
+function sourceNumbers(text) {
   const set = new Set();
   const add = (n) => { if (Number.isFinite(n)) { set.add(String(n)); set.add(String(+n.toFixed(2))); } };
   const body = text.replace(/\(https?:[^)]*\)/g, ' '); // link targets carry ids, not facts

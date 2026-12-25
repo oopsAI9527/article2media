@@ -36,7 +36,7 @@ if (exe) {
   out.checks.push({
     name: 'local-fonts', ok: !st.missing.length,
     detail: st.missing.length
-      ? `本地字体：${st.covered} / ${st.wanted} 组已安装${st.covered ? `（${st.families.length} 个字体家族，${fmtSize(st.bytes)}）` : ''}，其余出图时联网加载。下载到本地（约 65 MB，之后出图不依赖网络）：${cmd}`
+      ? `本地字体：${st.covered} / ${st.wanted} 组已安装${st.covered ? `（${st.families.length} 个字体家族，${fmtSize(st.bytes)}）` : ''}，其余出图时联网加载。下载到本地（约 80 MB，之后出图不依赖网络）：${cmd}`
       : `本地字体已安装：${st.families.length} 个字体家族，${st.files} 个文件，${fmtSize(st.bytes)}（${st.dir}）`,
   });
   out.fonts = { dir: st.dir, installed: st.covered, wanted: st.wanted, families: st.families.length, bytes: st.bytes };
@@ -69,12 +69,12 @@ if (exe) {
 
 // Optional: video input (fetch.mjs turns Douyin / YouTube / Bilibili / local media into a transcript article).
 {
-  const { detectYtdlp, ffmpegOk } = await import('./lib/media/source.mjs');
+  const { detectYtdlp, ffmpegOk, installHint } = await import('./lib/media/source.mjs');
   const { detectWhisper } = await import('./lib/media/asr.mjs');
   const yt = detectYtdlp(), ff = ffmpegOk(), asr = detectWhisper();
   const parts = [
-    yt ? `yt-dlp ${yt.version}${yt.jsRuntimes ? '' : '（版本偏旧，YouTube 可能过不了 JS 校验：brew upgrade yt-dlp）'}` : '没有 yt-dlp：YouTube、B 站链接用不了（brew install yt-dlp）',
-    ff ? 'ffmpeg ✓' : '没有 ffmpeg：视频转音频用不了（brew install ffmpeg）',
+    yt ? `yt-dlp ${yt.version}${yt.jsRuntimes ? '' : '（版本偏旧，YouTube 可能过不了 JS 校验，先升级 yt-dlp）'}` : `没有 yt-dlp：YouTube、B 站链接用不了（${installHint('yt-dlp')}）`,
+    ff ? 'ffmpeg ✓' : `没有 ffmpeg：视频转音频、X 长图的压缩用不了（${installHint('ffmpeg')}）`,
     asr ? `本地语音识别 ✓（${asr.model.split('/').pop()}）` : '没有本地语音识别：只能用平台字幕或 .srt / .vtt（Apple Silicon 上装 mlx-whisper 和 whisper-large-v3-turbo 模型）',
   ];
   out.checks.push({ name: 'video-input', ok: true, detail: `视频转逐字稿（可选功能）：${parts.join('；')}` });

@@ -4,7 +4,7 @@ import { openerHtml } from './openers.mjs';
 import { renderFigure } from './figures.mjs';
 import { coverIllustrationSrc, coverIllustrationAspect } from './illustrations.mjs';
 
-export const LABELS = {
+const LABELS = {
   zh: {
     page: (i, n) => `第 ${pad2(i)} / ${pad2(n)} 页`,
     pageShort: (i, n) => `第 ${i} / ${n} 页`,
@@ -55,10 +55,10 @@ document.fonts.ready.then(window.__hug);
 </script>`;
 
 /** Does the content carry AI illustrations (so the footnote says they are schematic)? */
-export const hasIllustrations = (c) => !!c.cover?.illustration || (c.pages || []).some((p) => (p.sections || []).some((s) => (s.figures || []).some((f) => f?.type === 'illustration')));
+const hasIllustrations = (c) => !!c.cover?.illustration || (c.pages || []).some((p) => (p.sections || []).some((s) => (s.figures || []).some((f) => f?.type === 'illustration')));
 
 /** The value of --acc for section k, followed by --acc-ink: the deeper shade a vivid theme gives for text in that colour. */
-export const accVar = (k, nAcc) => { const n = (k % nAcc) + 1; return `var(--accent-${n});--acc-ink:var(--accent-${n}-text,var(--accent-${n}))`; };
+const accVar = (k, nAcc) => { const n = (k % nAcc) + 1; return `var(--accent-${n});--acc-ink:var(--accent-${n}-text,var(--accent-${n}))`; };
 
 function figureBlock(f, id, L) {
   return (
@@ -69,7 +69,7 @@ function figureBlock(f, id, L) {
   );
 }
 
-export function panelBlock(p) {
+function panelBlock(p) {
   if (!p) return '';
   const title = p.title ? `<div class="p-title">${md(p.title)}</div>` : '';
   if (p.type === 'table') {
@@ -211,7 +211,7 @@ export const X_KINDS = {
   news: { zh: '快讯', en: 'News' },
 };
 /** The block types of content.json "x".blocks: each block is an object with exactly one of these keys. */
-export const X_BLOCKS = ['h', 'quote', 'note', 'text', 'list', 'table', 'key', 'code', 'figure'];
+const X_BLOCKS = ['h', 'quote', 'note', 'text', 'list', 'table', 'key', 'code', 'figure'];
 export const xBlockType = (b) => (b && typeof b === 'object' && !Array.isArray(b) ? X_BLOCKS.filter((k) => k in b) : []);
 /** A quote's paragraphs (a string is one paragraph). */
 export const quoteParas = (q) => (Array.isArray(q) ? q : [q]).filter((t) => typeof t === 'string' && t.trim());

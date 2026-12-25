@@ -1,5 +1,23 @@
 # 更新记录
 
+## 3.3.1 · 2026-12-26
+
+**修复**
+
+- 本地 Markdown 自带的标题、作者、日期和链接，现在会写进来源信息。以前它们混进正文，图上的出处也不对。
+- 本地 Markdown 的标题不再重复一遍。
+- Windows 编辑器存的文件（CRLF 换行、带 BOM）能正常读取。
+- 本地网页文件的路径里有 `#` 时能打开；Windows 上的路径也能打开。
+- 缺少 ffmpeg 或 yt-dlp 时，按你的系统给出安装命令，不再只给 Mac 的。
+
+Windows 的问题来自 [#1](https://github.com/threerocks/article2media/issues/1) 和 [#2](https://github.com/threerocks/article2media/pull/2)，感谢 zoulixi-max。那里报告的配音、混音和原文排版问题，所在的功能在 3.0 已经去掉。
+
+**项目**
+
+- 每次改动都在 Ubuntu、Windows 和 macOS 上自动测试。
+- 新增参与开发的说明、问题模板和 PR 模板。
+- 介绍文章按 3.3 重写。
+
 ## 3.3.0 · 2026-12-26
 
 **新成品：图文海报（`social-posters`）**

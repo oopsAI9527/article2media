@@ -1,0 +1,5 @@
+# Same bytes on every system: a Windows checkout would otherwise turn every text file into CRLF.
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.woff2 binary

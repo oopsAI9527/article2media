@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { groupPosts, parseStripName, X_STRIP } from './x-strips.mjs';
+import { readClean, splitFrontMatter } from './text.mjs';
 
 export const PLATFORMS = { xhs: '小红书', wechat: '公众号', x: 'X', douyin: '抖音', channels: '视频号', weibo: '微博', other: '其他' };
 const PLATFORM_ALIASES = {
@@ -45,26 +46,17 @@ const PLATFORM_FORMS = {
 };
 export const LIMITS = { xhsTitle: 20, xhsBody: 1000, xhsImages: 18, wechatTitle: 64, xImages: 20 };
 
-export const readJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-export const readText = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+export const readJson = (f) => { try { return JSON.parse(readClean(f)); } catch { return null; } };
+export const readText = (f) => { try { return readClean(f); } catch { return ''; } };
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const isDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s)) && !Number.isNaN(new Date(s).getTime());
 /** Length the way 小红书 counts a title: every code point is one, letters and spaces included. */
-export const cpLen = (t) => [...String(t ?? '')].length;
+const cpLen = (t) => [...String(t ?? '')].length;
 /** Inline marks and forced line breaks removed: "一个人\n指挥**AI 剧组**" → "一个人指挥AI 剧组". */
-export const plainTitle = (t) => String(t ?? '').replace(/\*\*|==|__/g, '').replace(/\s*\n\s*/g, (m, i, s) => (/[A-Za-z0-9]/.test(s[i - 1] || '') || /[A-Za-z0-9]/.test(s[i + m.length] || '') ? ' ' : '')).trim();
+const plainTitle = (t) => String(t ?? '').replace(/\*\*|==|__/g, '').replace(/\s*\n\s*/g, (m, i, s) => (/[A-Za-z0-9]/.test(s[i - 1] || '') || /[A-Za-z0-9]/.test(s[i + m.length] || '') ? ' ' : '')).trim();
 
 /** Front matter of an article file as a flat object (values are JSON strings as fetch.mjs writes them, or bare). */
-export function frontMatter(file) {
-  const fm = readText(file).match(/^---\n([\s\S]*?)\n---/)?.[1] || '';
-  const out = {};
-  for (const line of fm.split('\n')) {
-    const m = line.match(/^([\w-]+):\s*(.*)$/);
-    if (!m) continue;
-    try { out[m[1]] = JSON.parse(m[2]); } catch { out[m[1]] = m[2].replace(/^["']|["']$/g, ''); }
-  }
-  return out;
-}
+const frontMatter = (file) => splitFrontMatter(readText(file)).meta;
 
 // ---------- outputs ----------
 
@@ -144,7 +136,7 @@ export function pickOutput(outputs, { platform = 'other', form, theme, ratio, co
 const mdSection = (text, heading) => text.match(new RegExp(`(?:^|\\n)#{1,2} ${heading}[^\\n]*\\n+([\\s\\S]*?)(?=\\n#{1,2} |\\n---\\n|$)`))?.[1]?.trim() || '';
 
 /** 小红书 post text: content.json's xhs field when written, otherwise what the renderer put in caption.md. */
-export function xhsPost(content, output) {
+function xhsPost(content, output) {
   const cap = output ? readText(path.join(output.path, 'caption.md')) : '';
   const lines = mdSection(cap, '正文').split('\n');
   const tagLine = lines.findLast?.((l) => /^#\S+(\s+#\S+)*$/.test(l.trim())) || '';
@@ -210,7 +202,7 @@ export const latestSnapshot = (post) => [...(post.snapshots || [])].sort((a, b) 
 // ---------- publish.md ----------
 
 /** Width and height of a PNG or JPEG file, or null. */
-export function imageSize(file) {
+function imageSize(file) {
   let b;
   try { b = fs.readFileSync(file); } catch { return null; }
   if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };

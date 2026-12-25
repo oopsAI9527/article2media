@@ -3,7 +3,7 @@ name: long-image
 description: 长图：改写稿 content.json → 手机长图（1080 宽单栏，每节配图表和数据面板，附执行清单，页数由内容决定）。发 X 时用 --x 出分屏版：把手机长图在内容之间切成 1080 宽、最高 2048 的分屏，X 不再压缩，内容和手机长图一样全；--x text 出文字版：以文字为主的一条。另有图解手册：article.md → guide.json → 一套带编号的 940×4096 竖图，5 套样式，每张一个主题，开头是占满一屏的主角（书、海报、大数、标本等 8 种），下面有流程图、步骤、表格和可以抄走的句子。13 套主推主题。可以单独用，也可以接在抓取、改写后面。Use when the user wants a 长图, 总结图, 手机长图, X / 推特 / Twitter 长图, 图解手册, 图解指南, 一套编号的教程图, infographic pages from an article or an existing content.json; also to re-render a content.json in another theme (换主题、换风格).
 argument-hint: <content.json|目录> [图解手册] [--look 手册样式] [--theme 主题名|a,b|all] [--x | --x text] [--page 1,3] [--out 目录]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "3.3.0"
+version: "3.3.1"
 ---
 
 # 长图（long-image）

@@ -7,7 +7,7 @@ import { breakLines, emWidth } from '../openers.mjs';
 import { TYPES } from './schema.mjs';
 
 // The colour of a card says what it is for: pages you come back to and use, or pages that make you understand.
-export const toneOf = (type) => (type === 'cover' ? 'c2' : TYPES[type]?.keep ? 'c1' : 'c3');
+const toneOf = (type) => (type === 'cover' ? 'c2' : TYPES[type]?.keep ? 'c1' : 'c3');
 const flourish = `<i class="fl" data-draw='${JSON.stringify([{ p: [[0, 0.5], [0.42, 0.5]], c: 'c1', w: 0.9 }, { p: [[0.58, 0.5], [1, 0.5]], c: 'c1', w: 0.9 }, { p: [[0.5, 0], [0.53, 0.5], [0.5, 1], [0.47, 0.5], [0.5, 0]], c: 'c1', w: 1 }])}'></i>`;
 const wood = '<i class="wood"></i><i class="ledge"><b></b><b></b><b></b></i>';
 

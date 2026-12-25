@@ -11,10 +11,12 @@
 // Output: DIR/article.md and DIR/meta.json (videos also DIR/transcript/); prints a JSON summary to stdout.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { launchBrowser } from './lib/chrome.mjs';
 import { detectVideoInput } from './lib/media/transcript.mjs';
 import { fetchVideo } from './lib/media/source.mjs';
+import { readClean, splitFrontMatter } from './lib/text.mjs';
 import { postToMarkdown } from './lib/x-post.mjs';
 
 const UA =
@@ -350,12 +352,15 @@ async function fetchLocal(file) {
   const ext = path.extname(file).toLowerCase();
   const abs = path.resolve(file);
   if (ext === '.html' || ext === '.htm') {
-    const r = await viaBrowser('file://' + abs);
+    const r = await viaBrowser(pathToFileURL(abs).href);
     return { meta: { ...r.meta, source: 'file', platform: '本地文件', url: abs }, body: r.body };
   }
-  const body = fs.readFileSync(abs, 'utf8');
-  const title = body.match(/^#\s+(.+)$/m)?.[1] || path.basename(file, ext);
-  return { meta: { source: 'file', platform: '本地文件', url: abs, title, fetcher: 'file' }, body };
+  // The file's own front matter says where the article came from: keep it as metadata, not as text.
+  const { meta: own, body } = splitFrontMatter(readClean(abs));
+  const kept = Object.fromEntries(['title', 'author', 'handle', 'platform', 'date', 'url', 'cover']
+    .filter((k) => ['string', 'number'].includes(typeof own[k]) && own[k] !== '').map((k) => [k, String(own[k])]));
+  const title = body.match(/^#\s+(.+)$/m)?.[1].trim() || path.basename(file, ext);
+  return { meta: { platform: '本地文件', url: abs, title, ...kept, source: 'file', fetcher: 'file' }, body };
 }
 
 // ---------- main ----------
@@ -372,6 +377,11 @@ function slugify(meta) {
   return `article-${h.toString(36)}`;
 }
 
+/** The body without a first heading that only repeats the title, which is written above it anyway. */
+const withoutTitle = (body, title) => {
+  const h = body.match(/^#\s+(.+?)\s*#*\s*(?:\n|$)/);
+  return h && h[1].trim() === String(title || '').trim() ? body.slice(h[0].length).trim() : body;
+};
 const yamlStr = (v) => JSON.stringify(String(v ?? ''));
 
 try {
@@ -419,7 +429,7 @@ try {
   const fmKeys = ['title', 'author', 'handle', 'platform', 'date', 'url', 'cover', 'duration', 'transcript', 'fetcher'];
   const fmVal = (k) => (k === 'duration' ? `${Math.floor(meta.duration / 60)}:${String(meta.duration % 60).padStart(2, '0')}` : meta[k]);
   const fm = fmKeys.filter((k) => meta[k]).map((k) => `${k}: ${yamlStr(fmVal(k))}`).join('\n');
-  const md = `---\n${fm}\n---\n\n${meta.title ? `# ${meta.title}\n\n` : ''}${body.trim()}\n`;
+  const md = `---\n${fm}\n---\n\n${meta.title ? `# ${meta.title}\n\n` : ''}${withoutTitle(body.trim(), meta.title)}\n`;
   fs.writeFileSync(path.join(outDir, 'article.md'), md);
   fs.writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(meta, null, 2));
   console.log(JSON.stringify({

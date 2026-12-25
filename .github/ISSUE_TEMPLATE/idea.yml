@@ -1,0 +1,16 @@
+name: 想要一种新的图
+description: 新的类型、主题、外观，或者改进现有的
+labels: [enhancement]
+body:
+  - type: textarea
+    id: reader
+    attributes:
+      label: 读者拿到这张图做什么
+      description: 收藏起来以后查？转给某个人？照着做？这决定值不值得做。
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: 你见过的好例子
+      description: 贴图或链接，说说好在哪。

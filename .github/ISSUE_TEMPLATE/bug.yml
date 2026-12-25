@@ -1,0 +1,30 @@
+name: 出错了
+description: 命令报错、图不对、内容和原文对不上
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 你说了什么、想要什么、得到了什么。有报错就整段贴上，有图就把图拖进来。
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 原文链接
+      description: 原文公开的话，贴上链接，方便复现。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 任意一个 SKILL.md 开头的 version
+      placeholder: 3.3.1
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      description: 在 Claude Code 里说“运行 article2media 的 doctor”，把结果贴在这里。贴之前去掉不想公开的路径。
+      render: json

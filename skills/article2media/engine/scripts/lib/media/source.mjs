@@ -27,7 +27,7 @@ const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', m
 export function detectYtdlp() {
   const cands = [];
   if (process.env.ARTICLE2MEDIA_YTDLP) cands.push(process.env.ARTICLE2MEDIA_YTDLP.split(/\s+/).filter(Boolean));
-  cands.push(['yt-dlp'], ['python3', '-m', 'yt_dlp']);
+  cands.push(['yt-dlp'], ['python3', '-m', 'yt_dlp'], ['python', '-m', 'yt_dlp']);
   for (const c of cands) {
     const v = run(c[0], [...c.slice(1), '--version'], { timeout: 30000 });
     if (v.status !== 0) continue;
@@ -37,10 +37,16 @@ export function detectYtdlp() {
   return null;
 }
 
+/** How to install a tool on this system, for messages; nothing here is run. */
+export const installHint = (tool) => ({
+  darwin: `brew install ${tool}`,
+  win32: `winget install ${tool === 'ffmpeg' ? 'Gyan.FFmpeg' : 'yt-dlp.yt-dlp'}`,
+}[process.platform] || (tool === 'ffmpeg' ? 'sudo apt install ffmpeg，或用系统自带的包管理器' : 'pip install -U "yt-dlp[default]"'));
+
 export const ffmpegOk = () => run('ffmpeg', ['-version'], { timeout: 20000 }).status === 0;
 
 function ffmpegAudio(src, dst) {
-  if (!ffmpegOk()) throw new Error('需要 ffmpeg 把视频转成音频（macOS：brew install ffmpeg）');
+  if (!ffmpegOk()) throw new Error(`需要 ffmpeg 把视频转成音频（${installHint('ffmpeg')}）`);
   const r = run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k', dst]);
   if (r.status !== 0 || !fs.existsSync(dst)) throw new Error(`ffmpeg 抽取音频失败：${(r.stderr || '').slice(-400)}`);
 }
@@ -139,7 +145,7 @@ async function douyin(src, ctx) {
 
 async function viaYtdlp(src, ctx) {
   const yt = detectYtdlp();
-  if (!yt) throw new Error(`${PLATFORM[src.kind]}需要 yt-dlp（macOS：brew install yt-dlp；或 pip install -U yt-dlp）`);
+  if (!yt) throw new Error(`${PLATFORM[src.kind]}需要 yt-dlp（${installHint('yt-dlp')}）`);
   const base = ['--ignore-config', '--no-warnings', '--no-playlist', '--socket-timeout', '30'];
   // Newer YouTube pages need a JS runtime to solve signature challenges; this script already runs on Node.
   // The challenge solver (yt-dlp-ejs) ships with Homebrew's yt-dlp and with `pip install "yt-dlp[default]"`. Fetching it
@@ -189,7 +195,7 @@ async function viaYtdlp(src, ctx) {
     } else meta.subtitle_status = '没有人工字幕或原语言自动字幕';
     const audio = path.join(dir.t, 'audio.mp3');
     if (!fs.existsSync(audio) || ctx.force) {
-      if (!ffmpegOk()) throw new Error('需要 ffmpeg 提取音频（macOS：brew install ffmpeg）');
+      if (!ffmpegOk()) throw new Error(`需要 ffmpeg 提取音频（${installHint('ffmpeg')}）`);
       ctx.log(`${meta.subtitle_status}：下载音频做本地语音识别…`);
       const a = ytdlp(['-f', 'ba/bestaudio/b', '-x', '--audio-format', 'mp3', '--audio-quality', '64K', '-o', path.join(dir.t, 'audio.%(ext)s')], 3600000);
       if (a.status !== 0 || !fs.existsSync(audio)) throw new Error(explain(a.stderr, '音频下载失败'));

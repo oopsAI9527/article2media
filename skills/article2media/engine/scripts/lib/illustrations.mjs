@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const THEMES_DIR = path.join(ROOT, 'themes');
 let STYLES;
-export function themeStyle(theme) {
+function themeStyle(theme) {
   STYLES ??= JSON.parse(fs.readFileSync(path.join(THEMES_DIR, 'illustration-styles.json'), 'utf8'));
   return STYLES[theme] || STYLES.editorial;
 }
@@ -26,7 +26,7 @@ export function themePalette(theme) {
   return { bg: v('bg') || '#ffffff', figBg: v('fig-bg') || v('bg') || '#ffffff', ink: v('ink') || '#222222', accents: [...new Set(accents)].slice(0, 5) };
 }
 
-export const EXTS = ['png', 'jpg', 'jpeg', 'webp', 'svg'];
+const EXTS = ['png', 'jpg', 'jpeg', 'webp', 'svg'];
 const promptOf = (x) => (typeof x === 'string' ? x : x?.prompt || '');
 
 /** Every illustration the content asks for, with where it goes. */

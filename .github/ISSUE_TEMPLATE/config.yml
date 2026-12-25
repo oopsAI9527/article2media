@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 怎么用、怎么更新
+    url: https://github.com/threerocks/article2media#使用
+    about: 先看 README 的“使用”和“常见问题”

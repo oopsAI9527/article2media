@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { detectVideoInput } from './lib/media/transcript.mjs';
 import { PLATFORMS, platformId, readJson, readText, today, scanOutputs, readPublish, buildPublishKit } from './lib/workdir.mjs';
+import { splitFrontMatter } from './lib/text.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SKILLS = path.resolve(HERE, '..', '..', '..');
@@ -122,7 +123,7 @@ const itemDir = (it) => (it.slug ? path.join(ROOT, it.slug) : null);
 // ---------- status (always from disk) ----------
 function articleStats(dir) {
   const md = readText(path.join(dir, 'article.md'));
-  const body = md.replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/^\s*# .*\n/, '');
+  const body = splitFrontMatter(md).body.replace(/^\s*# .*\n/, '');
   const text = body.replace(/!?\[[^\]]*\]\([^)]*\)/g, '').replace(/https?:\/\/\S+/g, '');
   const chars = text.replace(/\s/g, '').length;
   const cjk = (text.match(/[一-鿿]/g) || []).length;

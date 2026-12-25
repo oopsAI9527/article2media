@@ -7,14 +7,14 @@
 //   segmentsMarkdown          → "- [00:12.30 - 00:15.80] text" for timestamp checks
 import { t2s } from './zh-t2s.mjs';
 
-export const MEDIA_EXT = ['.mp4', '.mov', '.m4v', '.mkv', '.webm', '.avi', '.flv', '.mp3', '.m4a', '.wav', '.aac', '.flac', '.ogg', '.opus'];
-export const AUDIO_EXT = ['.mp3', '.m4a', '.wav', '.aac', '.flac', '.ogg', '.opus'];
-export const SUBTITLE_EXT = ['.srt', '.vtt'];
+const MEDIA_EXT = ['.mp4', '.mov', '.m4v', '.mkv', '.webm', '.avi', '.flv', '.mp3', '.m4a', '.wav', '.aac', '.flac', '.ogg', '.opus'];
+const AUDIO_EXT = ['.mp3', '.m4a', '.wav', '.aac', '.flac', '.ogg', '.opus'];
+const SUBTITLE_EXT = ['.srt', '.vtt'];
 
 const URL_RE = /https?:\/\/[^\s"'<>，。！？、）)】]+/;
 
 /** First http(s) URL inside a pasted share text ("7.94 复制打开抖音，看看【…】 https://v.douyin.com/abc/ …"). */
-export function firstUrl(text) {
+function firstUrl(text) {
   return String(text ?? '').match(URL_RE)?.[0] || null;
 }
 

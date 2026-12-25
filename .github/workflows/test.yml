@@ -1,0 +1,40 @@
+name: 自测
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      ARTICLE2MEDIA_CACHE: ${{ github.workspace }}/.cache-a2m
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # With local fonts every render has its own Chrome cache, so parts can run side by side.
+      - uses: actions/cache@v6
+        with:
+          path: .cache-a2m/fonts
+          key: fonts-${{ hashFiles('skills/article2media/engine/themes/*.css', 'skills/article2media/engine/layouts/*.css') }}
+          enableCrossOsArchive: true
+      - name: 下载字体
+        run: node skills/article2media/scripts/fonts.mjs
+      - name: 检查环境
+        run: node skills/article2media/engine/scripts/doctor.mjs
+      # The theme matrix and the pixel comparison stay local: slow, and the baselines belong to one machine.
+      - name: 逻辑和文件
+        run: node tests/run-all.mjs --only skills,unit,source,batch,transcript
+      - name: 出图
+        run: node tests/run-all.mjs --only long,guide,posters,notes

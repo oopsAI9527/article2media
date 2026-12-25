@@ -17,7 +17,7 @@ export const LOOKS = {
   mono: '白册：纯白纸、荧光笔标题、只用黑白和一种黄；提示词、写作、学习方法',
   classic: '原版：米白底、宋体、红色编号（旧稿缺省）',
 };
-export const COLORS = ['ink', 'green', 'purple', 'blue', 'gold', 'red'];
+const COLORS = ['ink', 'green', 'purple', 'blue', 'gold', 'red'];
 /** Block kind → [default heading, what it is for]. */
 export const BLOCKS = {
   flow: ['', '流程图：入口 → 框里几行节点 → 出口。每页一张'],

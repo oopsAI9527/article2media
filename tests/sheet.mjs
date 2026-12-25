@@ -17,7 +17,7 @@ export const run = (script, args) => new Promise((ok) => {
 });
 export const url = (file) => pathToFileURL(file).href;
 
-export async function snap(html, out, tmp) {
+export async function snap(html, out, tmp, { width } = {}) {
   const page = path.join(tmp, `${path.basename(out)}.html`);
   fs.writeFileSync(page, html);
   const b = await launchBrowser();
@@ -26,11 +26,12 @@ export async function snap(html, out, tmp) {
   await p.goto(url(page));
   await p.settle(20000);
   const s = await p.evaluate(() => { const m = document.querySelector('main').getBoundingClientRect(); return { w: Math.ceil(m.width), h: Math.ceil(m.height) }; });
-  await p.setViewport(s.w, s.h, 1);
+  const k = width ? width / s.w : 1; // the picture can be smaller than the page it is laid out on
+  await p.setViewport(s.w, s.h, k);
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, await p.screenshot({ clip: { x: 0, y: 0, width: s.w, height: s.h }, format: 'jpeg', quality: 84 }));
   await b.close();
-  console.log(`✓ ${path.relative(ROOT, out)}（${s.w}×${s.h}）`);
+  console.log(`✓ ${path.relative(ROOT, out)}（${Math.round(s.w * k)}×${Math.round(s.h * k)}）`);
 }
 
 const W = 1800, PAD = 56, GAP = 24;
@@ -54,13 +55,13 @@ figcaption{margin-top:12px;font-size:26px;line-height:1.3;font-weight:600;white-
  * The picture at the top of the README: the name, what it does, and one real output of each form, standing on the
  * lower edge. tiles: [{ img, t }]
  */
-export const hero = ({ name, title, sub, tiles }, out, tmp) => snap(`<!doctype html><meta charset="utf-8"><style>
+export const hero = ({ name, title, sub, tiles, height = 930, width }, out, tmp) => snap(`<!doctype html><meta charset="utf-8"><style>
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap");
 @import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap");
 *{box-sizing:border-box} body{margin:0;background:#EFEEE9;font-family:'Noto Sans SC','PingFang SC',sans-serif;color:#1c1c1a}
-main{width:${W}px;height:930px;padding:64px ${PAD}px 0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+main{width:${W}px;height:${height}px;padding:64px ${PAD}px 0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
 header{display:grid;grid-template-columns:1fr auto;align-items:end;gap:40px} b{display:block;font:800 40px/1 'Archivo',sans-serif;margin-bottom:34px}
 h1{margin:0;font-size:112px;line-height:1.16;font-weight:900;letter-spacing:-.02em;white-space:nowrap} header p{margin:0 0 16px;font-size:32px;line-height:1.6;text-align:right;color:#4d4b45}
 .g{display:grid;grid-template-columns:repeat(${tiles.length},1fr);gap:${GAP}px;align-items:end} figure{margin:0;min-width:0} figcaption{font-size:28px;font-weight:700;margin-bottom:14px;white-space:nowrap}
 .s{height:420px;overflow:hidden;border-radius:12px 12px 0 0;box-shadow:0 8px 30px rgba(40,36,28,.2)} img{width:100%;display:block}
-</style><main><header><div><b>${name}</b><h1>${title}</h1></div><p>${sub}</p></header><div class="g">${tiles.map((x) => `<figure><figcaption>${x.t}</figcaption><div class="s"><img src="${url(x.img)}"></div></figure>`).join('')}</div></main>`, out, tmp);
+</style><main><header><div><b>${name}</b><h1>${title}</h1></div><p>${sub}</p></header><div class="g">${tiles.map((x) => `<figure><figcaption>${x.t}</figcaption><div class="s"><img src="${url(x.img)}"></div></figure>`).join('')}</div></main>`, out, tmp, { width });

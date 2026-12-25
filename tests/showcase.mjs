@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // README pictures, all from examples in the repo:
 //   docs/hero.jpg       the header: one real output of each form
+//   docs/social.jpg     the same at 1280 × 640, for GitHub's link preview (Settings → Social preview; there is no API)
 //   docs/guide.jpg      illustrated manual, first sheet in the five looks
 //   docs/x.jpg          X long image: split strips, and the text version in its five kinds
 //   docs/notes.jpg      the lecture-notes example, three pages
@@ -57,10 +58,12 @@ const files = (d, re) => fs.readdirSync(at(d)).filter((f) => re.test(f)).sort().
 const { TYPES } = await import('../skills/article2media/engine/scripts/lib/cards/schema.mjs');
 const save = (name, title, sub, groups) => panel(title, sub, groups, path.join(outDir, name), tmp);
 
-await hero({
+const HEAD = {
   name: 'article2media', title: '一篇文章，<br>做成读者愿意转发的图', sub: '给一个链接<br>Claude Code 或 Codex 来做',
   tiles: [{ t: '手机长图、X 长图', img: at('split', 'x-01-1.png') }, { t: '图解手册', img: at('guide', 'poster', 'page-01.png') }, { t: '知识卡片', img: at('notes', 'card-01.png') }, { t: '图文海报', img: at('posters', 'poster-01.png') }, { t: '&nbsp;', img: at('posters', 'poster-07.png') }],
-}, path.join(outDir, 'hero.jpg'), tmp);
+};
+await hero(HEAD, path.join(outDir, 'hero.jpg'), tmp);
+await hero({ ...HEAD, height: 900, width: 1280 }, path.join(outDir, 'social.jpg'), tmp);
 await save('guide.jpg', '图解手册', '5 套样式，一套编号的竖图', [{ cols: 5, ratio: 2.6, tiles: Object.entries(LOOKS).map(([k, t]) => ({ img: at('guide', k, 'page-01.png'), t, s: k })) }]);
 await save('x.jpg', 'X 长图', '分屏版和文字版，按 X 的图片尺寸出图', [
   { name: '分屏版：内容和手机长图一样全', cols: 5, ratio: 1.35, tiles: files('split', /^x-01-\d+\.(png|jpe?g)$/).slice(0, 5).map((img, i) => ({ img, t: `第 ${i + 1} 张` })) },

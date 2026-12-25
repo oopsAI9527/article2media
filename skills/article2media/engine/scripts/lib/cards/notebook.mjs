@@ -4,7 +4,7 @@
 import { esc } from '../markup.mjs';
 import { DOODLES } from './doodles.mjs';
 
-export const PENS = { black: 'ink', red: 'c2', blue: 'c1', green: 'c3', pencil: 'pencil' };
+const PENS = { black: 'ink', red: 'c2', blue: 'c1', green: 'c3', pencil: 'pencil' };
 export const BLOCKS = ['h', 'p', 'list', 'say', 'mine', 'eg', 'ask', 'key', 'todo', 'sticky', 'draw'];
 export const DRAWINGS = ['curve', 'cycle', 'branch', 'chain', 'stairs'];
 const penOf = (p) => PENS[p] || 'ink';

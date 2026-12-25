@@ -49,7 +49,7 @@ const classicHead = (d, p, i) => `<header><div><strong>${t(d.title)}</strong><em
 <section class="head"><h1>${t(p.title)}</h1><div class="lead">${t(p.lead)}</div><p>${t(p.intro)}</p></section>`;
 
 /** The first screen of a sheet: what the page asks for, or a book for sheet 1 and the sheet's number for the rest. */
-export function openerOf(d, i) {
+function openerOf(d, i) {
   const p = d.pages[i], tabs = d.pages.map((x) => x.tab || x.title), o = p.opener || (i || d.pages.length < 2 ? { kind: 'number', value: pad2(i + 1) } : { kind: 'book' });
   return { ...(o.kind === 'book' ? { book: d.title, by: d.tagline, kicker: d.series, at: i, ...(tabs.length > 1 && tabs.length < 7 && tabs.every((x) => emWidth(x) <= 7) ? { tabs } : {}) } : {}), title: p.title, lead: p.lead, ...o,
     top: `<span>${esc(d.title)}</span><span>${pad2(i + 1)} / ${pad2(d.pages.length)}</span>` };
