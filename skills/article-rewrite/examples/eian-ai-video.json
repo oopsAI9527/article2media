@@ -15,6 +15,7 @@
     "url": "https://x.com/EianLu/status/2118317430665613741"
   },
   "footnote": "来源：Eian（@EianLu），《Claude code/Codex+Seedance AI视频：从一个想法到成片的全流程》，X 文章，2026 年 11 月 5 日。价格为原文给出的 720p 参考价，以账单为准。图 7A 为原文配图；框架标签、表格与清单由编者整理，其余插图仅作示意。",
+  "opener": { "kind": "stack", "title": "让 Claude 当导演", "lead": "把错误挡在花钱之前。", "cards": [{"t": "Claude 导演", "icon": "chat"}, {"t": "Codex 画图", "icon": "pen"}, {"t": "出视频", "icon": "image"}] },
   "pages": [
     {
       "part": "第一部分 · 分工、原则与剧情",

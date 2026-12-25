@@ -21,10 +21,12 @@
   --h2-ink: #111111;
   --w-h2: 900;
   --fs-title: 62px;
-  --accent-1: #e3120b;
+  --accent-1: #db110b;
   --accent-2: #111111;
 }
 .pg-title { letter-spacing: -.02em; }
 .sec-label { color: var(--acc); font-weight: 700; }
 .sec-h { border-left: 6px solid var(--acc); padding-left: 14px; margin-left: -20px; }
 .cl-card { border-top-width: 6px; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #dc110a; --op-i: #fff; --op-p: #fff; --op-pi: #111; --op-a: #111; --op-ai: #fff; --op-n: #fff; }

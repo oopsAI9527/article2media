@@ -29,11 +29,31 @@
     "platform": "X 文章", "date": "2026-11-03",
     "url": "https://x.com/…"
   },
+  "opener": { "kind": "poster", "mark": "eye" },   // 第一屏的主角，见下面「开场」
   "footnote": "…",                     // 可选。页脚小字；缺省会根据 source 自动生成
   "brand": { "name": "…", "handle": "@…" },  // 可选。页脚右侧的品牌名；缺省读 brand.json
   "pages": [ Page, … ]                 // 页数由内容决定，没有上限
 }
 ```
+
+## 开场（`opener`）
+
+第 1 页第一屏的主角，代替普通的页眉和大标题。先读 `../article2media/references/aesthetics.md` 第 1、2 节，按文章的形状选一种 `kind`。没写会提示；放了封面插画（`cover.illustration`）时不用写。
+
+```jsonc
+"opener": { "kind": "poster", "mark": "eye", "title": "最赚钱的 AI 生意，是抓住注意力", "lead": "一句话补充，可选" }
+"opener": { "kind": "number", "value": "70", "unit": "条技巧", "title": "只记五个入口" }
+"opener": { "kind": "path", "stops": [{ "t": "挑个小活", "s": "Lv.0–1" }, { "t": "写完成标准", "s": "Lv.2" }, { "t": "留下证据", "s": "Lv.4" }] }
+"opener": { "kind": "stack", "cards": [{ "t": "Claude 导演", "icon": "chat" }, { "t": "Codex 画图", "icon": "pen" }, { "t": "出视频", "icon": "image" }] }
+"opener": { "kind": "versus", "left": { "t": "写话题", "icon": "cross" }, "right": { "t": "写结论", "icon": "check" }, "pick": "right" }
+"opener": { "kind": "screen", "bar": "提示词", "lines": ["读完这篇文章，", "列出读者以后会用到的问题。"] }
+"opener": { "kind": "specimen", "icon": "lock", "parts": [{ "t": "通行密钥", "s": "先开这个", "at": [24, 33] }, { "t": "恢复联系人", "at": [12, 38] }] }
+"opener": { "kind": "book", "tabs": ["技能", "市场", "品牌"] }
+```
+
+- `title` 缺省用顶层的 `title`。海报的标题最好是一句完整的判断，≤ 18 字。
+- 标签和卡片名要短：`stops`、`parts` ≤ 6 字，`cards`、`left`、`right` ≤ 8 字，超出会报错。
+- 图标名用 `node <long-image>/scripts/guide.mjs --icons` 查，字段用 `--openers` 查。
 
 ## Page
 

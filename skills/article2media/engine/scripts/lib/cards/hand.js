@@ -144,6 +144,15 @@ window.__hand = function (cfg) {
   for (const card of document.querySelectorAll('[data-card]')) {
     seed(`${cfg.seed}/${card.dataset.card}`);
     const body = card.querySelector('.c-body');
+    // An opener is set in cqw: nothing to fit or draw. On a short card (4:5, 1:1) the whole of it is laid out wider and scaled down.
+    if (card.querySelector('.opener')) {
+      const op = card.querySelector('.opener'), inner = op.querySelector('.op-in'), H = card.clientHeight;
+      let k = 1;
+      const over = () => Math.ceil(inner.scrollHeight * k - H);
+      Object.assign(op.style, { flex: 'none', height: `${H}px` });
+      while (over() > 0 && k > 0.62) { k = Math.round((k - 0.02) * 100) / 100; Object.assign(inner.style, { flex: 'none', width: `${100 / k}%`, height: `${H / k}px`, transformOrigin: '0 0', transform: `scale(${k})` }); }
+      Object.assign(card.dataset, { k, used: 1, over: Math.max(0, over()) }); continue;
+    }
     for (const e of card.querySelectorAll('h1, .huge, .lab, .if, .big, .sub, aside p')) words(e);
     if (wob) for (const w of card.querySelectorAll('[data-w]')) write(w);
 

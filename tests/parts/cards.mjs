@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { OUT, SKILLS, check, exec, finish, lib, pngInfo, wrapper } from './lib.mjs';
+import { OUT, SKILLS, check, exec, execAsync, finish, lib, pngInfo, wrapper } from './lib.mjs';
 
 const CARDS = wrapper('knowledge-cards', 'cards');
 const EX = path.join(SKILLS, 'knowledge-cards', 'examples', 'gallery');
@@ -61,6 +61,21 @@ for (const j of results.sort((a, b) => (a.l + a.r).localeCompare(b.l + b.r))) {
   const pngs = j.code === 0 ? fs.readdirSync(j.out).filter((f) => /^card-\d+\.png$/.test(f)) : [];
   const want = j.a.includes('--only') ? 1 : deck.cards.length + 1;
   check(`${j.l} ${j.r}：${pngs.length} 张，尺寸对，0 错误`, pngs.length === want && pngs.every((f) => { const s = pngInfo(path.join(j.out, f)); return s.w === 1080 && s.h === ratioHeight(j.r) * 2; }), j.text);
+}
+// Openers on the print cover: the tallest ones on every ratio (the square card scales them down), with the theme's fonts kept.
+if (half !== 1) {
+  const cd = path.join(OUT, 'openers'), O = { book: { kind: 'book', tabs: ['流程', '对比', '清单'] }, versus: { kind: 'versus', left: { t: '写话题' }, right: { t: '写结论' }, pick: 'right' }, path: { kind: 'path', stops: ['圈内容', '写标题', '出第一版', '重写', '发出去'].map((t) => ({ t })) } };
+  const runs = await Promise.all(Object.entries(O).flatMap(([k, opener]) => {
+    const at = path.join(cd, k);
+    fs.cpSync(EX, at, { recursive: true });
+    fs.writeFileSync(path.join(at, 'cards.json'), JSON.stringify({ ...deck, cards: deck.cards.slice(0, 1), cover: { title: '一张卡片\n凭什么**被收藏**', subtitle: '一句话', opener } }));
+    return (k === 'book' ? RATIO_NAMES : ['1:1']).map(async (r) => ({ k, r, ...(await execAsync(CARDS, [at, '--look', 'print', '--theme', 'dopamine', '--ratio', r, '--out', path.join(at, r.replace(':', '-'))])) }));
+  }));
+  for (const x of runs) check(`精排封面开场 ${x.k} ${x.r}：0 错误`, x.code === 0, x.out);
+  const page = fs.readFileSync(path.join(cd, 'book', '3-4', 'cards.html'), 'utf8');
+  check('开场的样式不会挡住主题字体的 @import', page.indexOf('class="opener') > 0 && /<style>\s*(\/\*[\s\S]*?\*\/\s*)*@(import|font-face)/.test(page.slice(page.indexOf('</style>') + 8)), page.slice(0, 200));
+  const c = clone(); c.cover = { title: '标题', opener: { kind: 'poster' } };
+  check('手写外观写了 cover.opener → 提示只用于精排', validateCards(c, { source, dir, ratio: '3:4', look: 'pen' }).warnings.some((x) => /精排/.test(x)));
 }
 if (half === 2) finish();
 else {

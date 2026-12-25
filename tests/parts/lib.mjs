@@ -1,5 +1,5 @@
 // Shared by the test parts: paths, a CLI runner, a checker and a temporary folder removed when every check passed.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,6 +17,12 @@ export const exec = (file, args = [], timeout = 600000) => {
   const r = spawnSync(process.execPath, [file, ...args], { encoding: 'utf8', timeout });
   return { code: r.status, out: (r.stdout || '') + (r.stderr || '') };
 };
+/** The same without blocking, for runs that go side by side. */
+export const execAsync = (file, args = []) => new Promise((done) => {
+  const p = spawn(process.execPath, [file, ...args]);
+  let out = ''; p.stdout.on('data', (b) => { out += b; }); p.stderr.on('data', (b) => { out += b; });
+  p.on('close', (code) => done({ code, out }));
+});
 export const run = (args) => exec(path.join(SKILL, 'scripts', 'render.mjs'), args);
 export const OUT = fs.mkdtempSync(path.join(os.tmpdir(), 'a2m-test-'));
 // A 1×1 PNG for tests that need a local picture.

@@ -21,6 +21,23 @@ let failed = 0;
 const check = (name, ok, detail = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${ok ? '' : `\n    ${String(detail).slice(0, 600)}`}`); if (!ok) failed++; };
 const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// ---------- openers and look checks ----------
+{
+  const O = await import(pathToFileURL(path.join(LIB, 'openers.mjs')).href);
+  const { lookIssues } = await import(pathToFileURL(path.join(LIB, 'aesthetics.mjs')).href);
+  const { unsourcedNumbers } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);
+  check('断行：优先断在标点后，不拆词', eq(O.breakLines('先认门，再分工', 2, 5), ['先认门，', '再分工']) && !O.breakLines('一头管住预算与行程，一头把修图剪片缩成一句话。', 3, 20, 5).some((l) => /，一$/.test(l)));
+  check('断行：自己写的换行照办，放得下就不断', eq(O.breakLines('把这句话\n直接发给 AI', 2, 8), ['把这句话', '直接发给 AI']) && O.breakLines('五天做完', 2, 8).length === 1);
+  const num = (value, unit) => O.openerHtml({ kind: 'number', value, unit, title: '标题' });
+  check('大数：量词跟在数字后面，名称太宽时放到上面', !/op-nu up/.test(num('70', '条技巧')) && /op-nu up/.test(num('96.3%', '通过率')));
+  check('开场的文字会转义', !/<img/.test(O.openerHtml({ kind: 'poster', title: '<img src=x>', lead: '<img src=y>' })));
+  check('开场检查：每种都有说明；缺项、超长、没有的图标都报错', Object.values(O.OPENERS).every((x) => x.length === 3)
+    && [{ kind: 'stack', cards: [{ t: '一' }] }, { kind: 'poster', mark: 'dragon' }, { kind: 'versus', left: { t: '好' } }, { kind: 'path', stops: [{ t: '一二三四五六七八' }, { t: '二' }, { t: '三' }] }, null].every((o) => O.checkOpener(o).length) && !O.checkOpener({ kind: 'poster' }).length);
+  check('开场里的数字也和原文核对', unsourcedNumbers({ opener: { kind: 'number', value: '4321' } }, '原文只提到 12 个。').some((x) => /4321/.test(x.value)));
+  const m = { contrast: [{ text: '甲', ratio: 2 }], small: [{ text: '乙', pt: 5 }], hero: 2 };
+  check('观感：对比度、小字、主角各有提示；主角只在第一屏查', lookIssues(m, { first: true }).length === 3 && lookIssues(m).length === 2 && !lookIssues({ contrast: [], small: [], hero: 5 }, { first: true }).length);
+}
+
 // ---------- rewrite vs article: English words ----------
 {
   const { stray } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);

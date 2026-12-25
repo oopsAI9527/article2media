@@ -5,7 +5,7 @@
   --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --bg: #F6ECD8;
   --ink: #2A1712;
-  --muted: #7A5F4E;
+  --muted: #6d5546;
   --rule: #C9AE86;
   --rule-soft: #E6D6B8;
   --fig-bg: #FFF8EA;
@@ -31,7 +31,7 @@
   --accent-3: #17513F;
   --accent-4: #A2491B;
   --accent-5: #6E2A5E;
-  --accent-6: #8A6A12;
+  --accent-6: #836411;
 }
 /* 回纹 band along the bottom edge, 祥云 on the cover */
 .page { isolation: isolate; }
@@ -41,7 +41,7 @@
 }
 
 .page::before {
-  content: ""; position: absolute; z-index: -1; right: 40px; top: 64px; width: 230px; height: 96px; opacity: .55;
+  content: ""; position: absolute; z-index: -1; right: 40px; top: 64px; width: 230px; height: 96px; opacity: .22; /* behind a long title, so it stays faint */
   background: var(--gc-cloud) center / contain no-repeat;
 }
 
@@ -84,3 +84,5 @@
 
 .pg-closing { border-top: 2px solid #2A1712; border-bottom: 2px solid #2A1712; }
 .pg-brand-name { color: #B01E17; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #b01e17; --op-i: #fff3dc; --op-p: #fff3dc; --op-pi: #2a1712; --op-a: #f0b63b; --op-ai: #2a1712; }

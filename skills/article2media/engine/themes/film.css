@@ -76,3 +76,5 @@
 .pg-closing { letter-spacing: .06em; font-weight: 400; }
 .pg-closing b { color: var(--subtitle); }
 .pg-brand-name { letter-spacing: .1em; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #e7b25f; --op-i: #12100e; --op-p: #12100e; --op-pi: #ede7dd; --op-a: #b63a22; --op-ai: #fff; }

@@ -2,6 +2,7 @@
 import { vlen, plain } from './markup.mjs';
 import { FIGURE_TYPES } from './figures.mjs';
 import { validatePublishTitles } from './workdir.mjs';
+import { checkOpener } from './openers.mjs';
 import { X_KINDS, xBlockType } from './layout-long.mjs';
 
 const LIMITS = {
@@ -46,6 +47,11 @@ export function validate(c, { x = false } = {}) {
   const okTheme = (t) => typeof t === 'string' && /^[\w-]+$/.test(t);
   if (c.theme !== undefined && !(okTheme(c.theme) || (c.theme && typeof c.theme === 'object' && Object.entries(c.theme).every(([k, v]) => ['long', 'cards', 'wechat'].includes(k) && okTheme(v))))) {
     err('theme', 'theme 必须是主题名，如 "editorial"');
+  }
+  if (c.opener !== undefined) {
+    for (const m of checkOpener(c.opener)) err('opener', m);
+    if (c.opener?.title !== undefined && !isStr(c.opener.title)) err('opener.title', '应为文字');
+    if (c.cover?.illustration) warn('opener', '写了开场就不再放封面插画：第一屏只留一个主角');
   }
   if (!c.source) warn('source', '缺少原文信息，页脚将没有来源行');
   // An X-only piece (content.json with "x" and no pages) is just the X draft.
@@ -117,6 +123,7 @@ export function validate(c, { x = false } = {}) {
   }
 
   // ---- X text draft (long.mjs --x text): text first, written for the kind of piece ----
+  if (!x && !c.opener && !c.cover?.illustration) warn('opener', '第一屏只有标题，没有主角：按内容写一个 opener（content-schema.md 的「开场」）');
   if (c.x !== undefined || x) validateX(c.x);
   function validateX(d) {
     const P = 'x';

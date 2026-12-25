@@ -6,7 +6,7 @@
   --font-latin-punct: 'A2M Latin Punct Serif'; /* English excerpts in the X version (long-x.css) */
   --bg: #fbfaf7;
   --ink: #1f1e1b;
-  --muted: #7a766d;
+  --muted: #68645d;
   --rule: #dcd8cf;
   --rule-soft: #ebe8e1;
   --fig-bg: #efebe3;
@@ -23,10 +23,12 @@
   --accent-3: #23625e;
   --accent-4: #9a3b2b;
   --accent-5: #5b4290;
-  --accent-6: #8a6514;
+  --accent-6: #866213;
   --accent-7: #2f4f87;
   --accent-8: #8e2f2b;
   --accent-9: #2a6a86;
   --accent-10: #566423;
   --accent-11: #7b2d5b;
 }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #1f4a3d; --op-i: #fbfaf7; --op-p: #fbfaf7; --op-pi: #1f1e1b; --op-a: #e0a63c; --op-ai: #1f1e1b; }

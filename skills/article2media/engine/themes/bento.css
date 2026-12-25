@@ -5,7 +5,7 @@
   --font-body: var(--font-head);
   --bg: #ECEEF2;
   --ink: #14161A;
-  --muted: #6B7280;
+  --muted: #5a606c;
   --rule: #D9DCE2;
   --rule-soft: #E6E8EC;
   --fig-bg: #F3F4F7;
@@ -33,3 +33,8 @@
 .cl-card { border-top-width: 0; box-shadow: inset 0 5px 0 var(--acc); background: var(--fig-bg); border-radius: var(--radius); }
 .cl-guard { background: var(--guard-bg); box-shadow: none; } /* the card rule above would otherwise paint the dark guard light */
 .cl-done { border-radius: 0 0 var(--radius) var(--radius); }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #1f57e7; --op-i: #fff; --op-p: #fff; --op-pi: #14161a; --op-a: #ffc73a; --op-ai: #14161a; }
+/* The same accents, one step deeper, where they are used as text (or behind white text): 4.5 : 1 on this paper. */
+:root { --accent-1-text: #1458ff; --accent-2-text: #bb4100; --accent-3-text: #0e7a3d; --accent-4-text: #7341ff; --accent-5-text: #ce1956; --accent-6-text: #0a7675; }
+.box.hl { background: var(--acc-ink, var(--acc)); }

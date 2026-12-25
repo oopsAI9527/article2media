@@ -6,7 +6,7 @@
 
 给 Claude Code 或 Codex 一个链接，拿回可以直接发布的中文图。
 
-[![version](https://img.shields.io/badge/version-3.1.0-1f6feb)](CHANGELOG.md)
+[![version](https://img.shields.io/badge/version-3.2.0-1f6feb)](CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-MIT-2ea043)](LICENSE)
 [![node](https://img.shields.io/badge/node-%E2%89%A5%2022-339933)](#依赖)
 [![npm deps](https://img.shields.io/badge/npm%20dependencies-0-2ea043)](#工作原理)
@@ -21,7 +21,7 @@
 |---|---|---|
 | **[知识卡片](#知识卡片)** | 像学生听课记的笔记：手写、手绘、荧光笔、多色批注。也有 16 种整齐的结构卡 | 小红书、X、Instagram、朋友圈 |
 | **[手机长图](#长图)** | 1080 宽单栏，不用放大就能读，每节配图表 | 微信、朋友圈、微博 |
-| **[图解手册](#图解手册)**（长图的一种） | 一套带编号的竖图，每张讲一个主题，有流程图、步骤、表格和可以抄走的句子 | X、微博 |
+| **[图解手册](#图解手册)**（长图的一种） | 一套带编号的竖图，每张讲一个主题，开头是占满一屏的主角，下面有流程图、步骤、表格和可以抄走的句子。5 套样式 | X、微博 |
 | **[X 长图](#x-长图)** | 切成 X 不会压缩的分屏，内容和手机长图一样全；另有以文字为主的版本 | X（推特） |
 
 原文可以是 X 长文和线程、网页、公众号文章、本地 Markdown，也可以是抖音、YouTube、B 站或本地的视频。
@@ -48,6 +48,21 @@ claude plugin install article2media@article2media
 | `/article2media links.txt 批量，每篇出长图` | 逐篇做完，附发布清单 |
 
 图片存在当前目录的 `article2media-out/<文章名>/`。不满意就接着说，例如“换成黑板外观”“第 2 张字太多”。
+
+## 第一屏
+
+读者先看到缩略图，再决定点不点开。所以每份成品的第一屏只放一个主角，按内容的形状选：
+
+![8 种开场：书、海报、大数、标本、屏幕、对照、卡片、路线](docs/openers.jpg)
+
+| 内容是 | 开场 | 内容是 | 开场 |
+|---|---|---|---|
+| 一整套方法、合集 | 一本书 | 工具、提示词，要照着做 | 一块屏幕 |
+| 一句判断 | 一张海报 | 二选一、前后对比 | 两边对照 |
+| 一个数字，或“N 条” | 一个大数 | 几样并列的东西 | 一叠卡片 |
+| 一个东西由哪几处组成 | 一件标本 | 有先后的过程 | 一条路线 |
+
+三种成品都能用：手机长图和 X 分屏版的第 1 页、图解手册的每一张、精排知识卡片的封面。字和底色分不分得开、手机上看不看得清、第一屏有没有主角，由脚本量数值；其余的看图规则写在[审美规则](skills/article2media/references/aesthetics.md)里。
 
 ## 知识卡片
 
@@ -122,7 +137,9 @@ X 手机 App 默认只显示长边 2048 px 的版本。一张 1080×9000 的长�
 
 把一套方法拆成几张编号的图，读者存下来按编号查。适合教程、规则和工具用法。
 
-<img src="docs/guide.jpg" width="560" alt="图解手册示例：两张带编号的竖图，有流程图、表格和步骤">
+![图解手册的 5 套样式：大字报、色块、图鉴、蓝图、白册](docs/guide.jpg)
+
+- 5 套样式：大字报、色块、图鉴、蓝图、白册。说“换成图鉴样式”就行，不用重写内容。
 
 - 每张固定 940×4096，正好是 X 保留的最长边，原图不会被缩小。X 手机 App 默认先显示较小的版本，点开载入原图最清楚。
 - 张数由内容决定。每张有一个流程图，再从步骤、表格、对照、数字、可抄走的句子里按内容选几块。
@@ -232,7 +249,7 @@ node $K/article-rewrite/scripts/check.mjs <slug>/content.json                   
 node $K/article-rewrite/scripts/illustrate.mjs <slug>/content.json              # AI 插画
 node $K/long-image/scripts/long.mjs <slug>/content.json --theme quiet           # 手机长图；--list 列出主题
 node $K/long-image/scripts/long.mjs <slug>/content.json --x                     # X 分屏版；--x text 文字版
-node $K/long-image/scripts/guide.mjs <slug>                                     # 图解手册；--blocks 列出积木
+node $K/long-image/scripts/guide.mjs <slug>                                     # 图解手册；--look 换样式，--openers 列出开场
 node $K/knowledge-cards/scripts/cards.mjs --types                               # 列出卡型、外观和小图
 node $K/knowledge-cards/scripts/cards.mjs <slug> --check                        # 只检查 cards.json
 node $K/knowledge-cards/scripts/cards.mjs <slug> --look marker --ratio 4:5      # 出图
@@ -256,7 +273,7 @@ node tests/run-all.mjs --only cards-1,long      # 只跑其中几组
 node tests/visual.mjs                           # 和 tests/baseline/ 逐像素对比（需要本地字体）
 node tests/eval-score.mjs <目录> --ref <目录>    # 换模型回归（流程见 tests/model-eval.md）
 node tests/theme-sheet.mjs                      # 重新生成 docs/themes.jpg
-node tests/showcase.mjs                         # 重新生成 docs/ 里的 showcase、notes、cards、guide 四张图
+node tests/showcase.mjs                         # 重新生成 docs/ 里的 showcase、openers、notes、cards、guide 五张图
 claude plugin validate .
 ```
 

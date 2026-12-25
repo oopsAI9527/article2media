@@ -23,7 +23,7 @@ p, li, [data-qa-text], .p-card, .q, .n { text-wrap: pretty; }
   --panel-rule: color-mix(in srgb, var(--acc, var(--ink)) 22%, var(--bg));
   /* Accent used as text / thin-line color. Themes with light accents (e.g. yellow) set
      --acc-text-override / --acc-line-override to a dark ink so text and lines stay readable. */
-  --acc-text: var(--acc-text-override, var(--acc, var(--ink)));
+  --acc-text: var(--acc-text-override, var(--acc-ink, var(--acc, var(--ink))));
   --acc-line: var(--acc-line-override, var(--acc, var(--ink)));
 }
 
@@ -45,7 +45,7 @@ p, li, [data-qa-text], .p-card, .q, .n { text-wrap: pretty; }
 .p-card .t { font-weight: 700; font-size: 14px; margin-bottom: 3px; color: var(--ink); }
 .p-card .x { color: var(--muted); }
 .p-quote .q { background: var(--card); border-radius: var(--radius-sm); padding: 14px 18px; font-size: 15px; line-height: 1.8; border: var(--card-border, 0); }
-.p-quote .n { font-size: 12.5px; color: var(--acc-text); margin-top: 10px; line-height: 1.6; }
+.p-quote .n { font-size: 12.5px; color: color-mix(in srgb, var(--acc-text) 82%, var(--ink-strong)); margin-top: 10px; line-height: 1.6; }
 
 /* ================= Figures ================= */
 .fx { height: 100%; display: flex; flex-direction: column; font-size: 11.5px; line-height: 1.35; }
@@ -72,7 +72,7 @@ p, li, [data-qa-text], .p-card, .q, .n { text-wrap: pretty; }
   overflow: hidden; overflow-wrap: anywhere;
 }
 .box.hl { background: var(--acc); color: var(--on-acc); font-weight: 700; }
-.box small { display: block; font-size: 9.5px; opacity: .75; font-weight: 400; }
+.box small { display: block; font-size: 9.5px; font-weight: 400; }
 .arr { width: 12px; height: 10px; display: block; }
 
 /* hbar */
@@ -130,7 +130,7 @@ p, li, [data-qa-text], .p-card, .q, .n { text-wrap: pretty; }
 /* stats */
 .ss { display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; height: 100%; }
 .ss-label { font-size: 11px; font-weight: 700; color: var(--ink); }
-.ss-val { font-family: var(--font-head); font-weight: 900; color: var(--acc-text); line-height: 1.2; white-space: nowrap; }
+.ss-val { font-family: var(--font-head); font-weight: 900; color: color-mix(in srgb, var(--acc-text) 80%, var(--ink-strong)); line-height: 1.2; white-space: nowrap; }
 .ss.n1 .ss-val { font-size: 40px; } .ss.n2 .ss-val { font-size: 29px; } .ss.n3 .ss-val { font-size: 21px; }
 .ss.n3 { gap: 6px; }
 .ss-note { font-size: 9.5px; color: var(--muted); }

@@ -52,7 +52,8 @@ article2media-out/<slug>/
 
 ## 3. 主题与品牌
 
-- **主题**：用户指定了就用指定的；没指定时按 `styles.md`（与本文同目录）的选择指南挑一个，交付时一句话说明理由。主题写进 `content.json` 的 `theme`。知识卡片的外观是另一套（手写、马克笔、黑板、精排），只有精排用主题；图解手册只有一套样式。
+- **主题**：用户指定了就用指定的；没指定时按 `styles.md`（与本文同目录）的选择指南挑一个，交付时一句话说明理由。主题写进 `content.json` 的 `theme`。知识卡片的外观是另一套（手写、马克笔、黑板、精排），只有精排用主题；图解手册用自己的 5 套样式（`guide.json` 的 `look`）。
+- **第一屏**：三种成品的开场、颜色和看图方法都按 `aesthetics.md`（与本文同目录）。
 - **品牌**：页脚的品牌名、@handle、栏目名依次读 `content.json` / `cards.json` 的 `brand` → `--brand <文件>` → 与输入同目录的 `brand.json` → 当前目录的 `article2media.brand.json` → `~/.config/article2media/brand.json`。格式：`{"name": "Founder Notes", "handle": "@you", "series": "实战手册", "editor": "编者"}`，字段都可选。还可以带 `avatar`（头像，路径相对 brand.json）、`tagline`（一行介绍）、`accent`（品牌色，替换主题的第一个主色）、`issue`（期号）。用户第一次提到想要自己的品牌时，帮他创建最后一个文件。
 
 ## 4. 通用约定

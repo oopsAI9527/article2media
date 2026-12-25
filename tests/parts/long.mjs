@@ -17,6 +17,17 @@ const tmpContent = (patch) => {
   r = run([f, '--out', path.join(OUT, 'd1'), '--page', '1']);
   check('不指定主题且 content 无 theme → editorial（默认）', r.code === 0 && /主题：editorial（默认）/.test(r.out) && fs.existsSync(path.join(OUT, 'd1', 'page-01.png')) && pngInfo(path.join(OUT, 'd1', 'page-01.png')).w === 1080, r.out);
   {
+    // An opener takes the place of the plain header on page 1 only, and the X strips carry it too.
+    const fo = tmpContent({ theme: 'brutal', opener: { kind: 'number', value: '8', unit: '种图', title: '所有图表一次看全', lead: '按内容挑一种。' } });
+    const a = run([fo, '--out', path.join(OUT, 'op')]), h = (n) => fs.readFileSync(path.join(OUT, 'op', `page-0${n}.html`), 'utf8');
+    check('开场：第 1 页换成主角，第 2 页保持普通页眉，0 错误', a.code === 0 && /<section class="opener op-number"/.test(h(1)) && !/<h1 class="pg-title"/.test(h(1)) && !/<section class="opener/.test(h(2)) && /<h1 class="pg-title"/.test(h(2)), a.out);
+    const b = run([fo, '--x', '--page', '1', '--out', path.join(OUT, 'opx')]);
+    check('开场 · X 分屏：0 错误，第一张 ≤ 2048', b.code === 0 && pngInfo(path.join(OUT, 'opx', 'x-01-1.png')).h <= 2048, b.out);
+    const c = run([tmpContent({ opener: { kind: 'path', stops: [{ t: '只有一站' }] } }), '--check']);
+    check('开场的项数不够 → 报错', c.code !== 0 && /opener\.stops 要 3–6 项/.test(c.out), c.out);
+    check('没写开场 → 提示', /第一屏只有标题/.test(run([f, '--check']).out));
+  }
+  {
     const rl = run(['--list']);
     check('--list 先列 13 套主推主题，再列经典主题', rl.code === 0 && (rl.out.split('经典主题')[0].match(/^[\w-]+ /gm) || []).length === 13 && /cloud/.test(rl.out.split('经典主题')[1] || ''), rl.out);
     const rc = run([f, '--theme', 'cloud', '--out', path.join(OUT, 'd1c'), '--page', '1']);

@@ -65,7 +65,7 @@ body { width: 1200px; }
 .cl-card li:last-child { border-bottom: 0; }
 .cl-box { flex: 0 0 13px; height: 13px; border: 1.5px solid var(--acc-line); border-radius: 2px; margin-top: .38em; }
 .cl-done { margin-top: auto; background: var(--panel-bg); padding: 10px 18px; font-size: 13px; line-height: 1.6; border-radius: 0 0 var(--radius) var(--radius); }
-.cl-done b { color: var(--acc-text); }
+.cl-done b { color: color-mix(in srgb, var(--acc-text) 84%, var(--ink-strong)); }
 .cl-guard { background: var(--guard-bg); color: var(--guard-ink); border-top-color: var(--guard-bg); box-shadow: none; }
 .cl-guard .cl-label { color: var(--guard-muted); }
 .cl-guard b { color: var(--guard-ink); }
@@ -88,3 +88,6 @@ body { width: 1200px; }
 /* Brand kit: avatar beside the name */
 .pg-brand.has-ava { display: flex; align-items: center; gap: 12px; text-align: left; }
 .pg-brand-ava { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex: none; }
+
+/* ---------- Opener (content.json "opener", lib/openers.mjs): full bleed, in place of the header and title ---------- */
+.page.m > .opener { margin: -30px -30px 0; } .page.m > .opener + * { margin-top: 20px }

@@ -5,8 +5,18 @@ import { validatePublishTitles } from '../workdir.mjs';
 import { vlen } from '../markup.mjs';
 import { unsourcedNumbers, verbatimKey } from '../source-check.mjs';
 import { ICONS } from './icons.mjs';
+import { checkOpener } from '../openers.mjs';
 
 export const PAGE = { w: 940, h: 4096 }; // X keeps a long side of 4096 px, so the file arrives as it was made
+/** The looks of a manual. Each one is a skeleton of its own, not a recolour. */
+export const LOOKS = {
+  poster: '大字报：钴蓝底黄色主角，粗黑分割线，巨大的步骤数字；观点、规则、避坑',
+  atlas: '图鉴：墨绿与赭黄，小标题退到左侧页边，双线图框；讲清一个东西由什么组成',
+  blueprint: '蓝图：深蓝方格纸、白线、橙色标注，图签式页脚；工具、代码、架构',
+  blocks: '色块：每一节一整条色带，黑色粗描边；清单、速查、给新手的教程',
+  mono: '白册：纯白纸、荧光笔标题、只用黑白和一种黄；提示词、写作、学习方法',
+  classic: '原版：米白底、宋体、红色编号（旧稿缺省）',
+};
 export const COLORS = ['ink', 'green', 'purple', 'blue', 'gold', 'red'];
 /** Block kind → [default heading, what it is for]. */
 export const BLOCKS = {
@@ -36,6 +46,9 @@ export function validateGuide(d, { source } = {}) {
   if (d.tags !== undefined && (!Array.isArray(d.tags) || !d.tags.every(str))) top('tags 应为文字数组');
   if (d.notes !== undefined && (!Array.isArray(d.notes) || d.notes.length > 5 || !d.notes.every(str))) top('notes（页脚小注）应为最多 5 条文字');
   { const t = validatePublishTitles(d); errors.push(...t.errors); warnings.push(...t.warnings); }
+  if (d.look !== undefined && !LOOKS[d.look]) top(`look 应为 ${Object.keys(LOOKS).join(' / ')}`);
+  const plain = (d.look || 'classic') === 'classic';
+  if (d.look === undefined) warnings.push('没有写 look，按原版样式出图。新手册先按 references/guide-schema.md 第 2 节选一套样式');
   const look = (o, at, err) => {
     if (o?.icon !== undefined && !ICONS[o.icon]) err(`${at}没有图标「${o.icon}」（guide.mjs --icons 能看全部）`);
     if (o?.color !== undefined && !COLORS.includes(o.color)) err(`${at}color 应为 ${COLORS.join(' / ')}`);
@@ -55,6 +68,9 @@ export function validateGuide(d, { source } = {}) {
     const at = `第 ${i + 1} 张：`, err = (m) => errors.push(at + m), warn = (m) => warnings.push(at + m);
     need(p, ['title', 'lead', 'intro'], '', err);
     if (str(p?.title) && vlen(p.title) > 12) warn(`标题约 ${vlen(p.title)} 字，超过 12 字会换行`);
+    if (p?.opener !== undefined) for (const m of checkOpener(p.opener)) err(m);
+    if (p?.opener && plain) warn('原版样式没有开场，opener 不会画出来：换一套 look');
+    if (!plain && !p?.opener) warn('没有写 opener，用缺省的开场。按这一张的内容选一种（guide.mjs --openers）');
     if (source) {
       if (!str(p?.excerpt)) err('缺少 excerpt（这一张依据的原文连续片段，只用来核对，不印出来）');
       else if (!article.includes(verbatimKey(p.excerpt))) err('excerpt 在 article.md 里找不到');
@@ -107,5 +123,7 @@ export function validateGuide(d, { source } = {}) {
   });
   const shapes = d.pages.map((p) => (p?.blocks || []).flatMap(kindOf).join());
   if (d.pages.length >= 4 && new Set(shapes).size === 1) warnings.push('每一张的积木完全一样：按内容增减，有数据的放 bars，要对照的放 table');
+  const kinds = d.pages.map((p) => p?.opener?.kind).filter(Boolean);
+  for (let i = 1; i < kinds.length; i++) if (kinds.length === d.pages.length && kinds[i] === kinds[i - 1]) warnings.push(`第 ${i} 张和第 ${i + 1} 张的开场都是 ${kinds[i]}：滑过去像同一张，换一种`);
   return { errors, warnings };
 }

@@ -121,10 +121,12 @@ node <knowledge-cards>/scripts/cards.mjs <目录> --look print --theme quiet   #
 可选变量：
 - `--acc-text-override`、`--acc-line-override`：主色太浅（比如黄色）时，用它们把"主色文字"和"主色细线"统一改成深色。
 - 排版：`--fs-title`、`--fs-h2`、`--fs-body`、`--w-title`、`--w-h2`、`--h2-ink`。
+- 主色当文字用时的深一档：`--accent-1-text` … `--accent-N-text`。主色很亮（糖果色、荧光色）时写，色块仍用原来的亮色。
+- 开场的配色：`--op-g` 底、`--op-i` 底上的字、`--op-p` 物体的纸面、`--op-pi` 纸面上的字、`--op-a` 强调、`--op-ai` 强调上的字；可选 `--op-n` 大数的颜色。`--op-g` 和 `--op-i`、`--op-p` 和 `--op-pi`、`--op-a` 和 `--op-ai` 三对都要分得开。
 - 线条与阴影：`--sec-rule`、`--fig-border`、`--panel-border`、`--card-border`、`--card-shadow`、`--warn`、`--guard-x`。
 
 注意：
-- 主色要和 `--bg`、`--card` 有足够对比度，因为它会用于小标题和高亮方框的底色。
+- 主色要和 `--bg`、`--card` 有足够对比度，因为它会用于小标题和高亮方框的底色。渲染时出现⚠「观感」就是没到 4.5，按 `aesthetics.md` 第 3、4 节调。
 - 深色主题里，`--on-acc` 通常要设成深色。
 - 字体要选覆盖简体中文的字体，并在字体栈末尾留系统字体作回退（如 `'PingFang SC'`、`'Songti SC'`）。
 - 换了展示字体后，渲染一行"回图国圆品器噩"这类内外多层框的字看一眼：有的字体（比如站酷小薇）会把"回"画成实心黑块，版面检查发现不了。

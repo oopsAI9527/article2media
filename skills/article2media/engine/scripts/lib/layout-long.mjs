@@ -1,5 +1,6 @@
 // "long" layout: one tall page per content page — phone width by default (540 CSS px, one column),
 import { esc, md, pad2, plain } from './markup.mjs';
+import { openerHtml } from './openers.mjs';
 import { renderFigure } from './figures.mjs';
 import { coverIllustrationSrc, coverIllustrationAspect } from './illustrations.mjs';
 
@@ -56,7 +57,8 @@ document.fonts.ready.then(window.__hug);
 /** Does the content carry AI illustrations (so the footnote says they are schematic)? */
 export const hasIllustrations = (c) => !!c.cover?.illustration || (c.pages || []).some((p) => (p.sections || []).some((s) => (s.figures || []).some((f) => f?.type === 'illustration')));
 
-export const accVar = (k, nAcc) => `var(--accent-${(k % nAcc) + 1})`;
+/** The value of --acc for section k, followed by --acc-ink: the deeper shade a vivid theme gives for text in that colour. */
+export const accVar = (k, nAcc) => { const n = (k % nAcc) + 1; return `var(--accent-${n});--acc-ink:var(--accent-${n}-text,var(--accent-${n}))`; };
 
 function figureBlock(f, id, L) {
   return (
@@ -163,7 +165,8 @@ export function buildPage(pi, ctx) {
   const footnote = content.footnote || (content.source ? L.footnote(content.source, editor, hasIllustrations(content)) : '');
   const series = content.series || brand.series || '';
   const meta = [brand.handle, L.pageShort(pi + 1, total)].filter(Boolean).join(' · ');
-  const hero = pi === 0 ? coverIllustrationSrc(content) : ''; // AI cover illustration, first page only
+  const opener = pi === 0 ? content.opener : null; // the first screen of the piece; later pages keep the plain header
+  const hero = pi === 0 && !opener ? coverIllustrationSrc(content) : ''; // AI cover illustration, first page only
 
   return `<!doctype html>
 <html lang="${lang === 'zh' ? 'zh-CN' : 'en'}"><head><meta charset="utf-8">
@@ -172,9 +175,10 @@ export function buildPage(pi, ctx) {
 <style>${themeCss}</style>
 </head><body>
 <main class="page m" data-page="${pi + 1}">
-<header class="pg-top"><span>${md([series, brand.issueLabel].filter(Boolean).join(' · '))}</span><span>${esc(L.page(pi + 1, total))}</span></header>
+${opener ? openerHtml({ ...(opener.kind === 'book' ? { kicker: series, by: content.source?.author || '' } : {}), ...opener, title: opener.title || oneLine(content.title), top: `<span>${md([series, brand.issueLabel].filter(Boolean).join(' · '))}</span><span>${esc(L.page(pi + 1, total))}</span>` })
+    : `<header class="pg-top"><span>${md([series, brand.issueLabel].filter(Boolean).join(' · '))}</span><span>${esc(L.page(pi + 1, total))}</span></header>`}
 ${hero ? '<div class="pg-head has-hero"><div class="pg-head-main">' : ''}
-<h1 class="pg-title" data-qa-text>${md(content.title)}</h1>
+${opener ? '' : `<h1 class="pg-title" data-qa-text>${md(content.title)}</h1>`}
 ${page.part ? `<div class="pg-part acc" style="--acc:${accVar(firstK, nAcc)}">${md(page.part)}</div>` : ''}
 ${page.intro ? `<p class="pg-intro" data-qa-text>${md(page.intro)}</p>` : ''}
 ${hero ? `</div><div class="pg-hero"><img src="${esc(hero)}" style="aspect-ratio:${coverIllustrationAspect(content)}" alt=""></div></div>` : ''}

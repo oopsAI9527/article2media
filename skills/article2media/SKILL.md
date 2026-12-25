@@ -3,7 +3,7 @@ name: article2media
 description: 把文章或视频做成中文视觉内容的总入口，三种成品：手机长图（含一套编号竖图的图解手册）、X 长图（分屏版 / 文字版）、知识卡片（手写手绘的课堂笔记，或 16 种结构卡；手写 / 马克笔 / 黑板 / 精排）。把 5 个可单独使用的能力串起来：文章抓取、视频转文字、改写（总结）、长图、知识卡片。输入：X/Twitter 长文与线程、网页、微信公众号、本地 Markdown、粘贴的正文；抖音、YouTube、B 站链接、本地视频/音频、.srt/.vtt。另有批量处理、发布清单和发布数据记录。Use when the user gives an article, URL, long post, video link or file and wants it turned into 总结图, 长图, X 长图, 图解手册, 知识卡片, 课堂笔记, 手写笔记, 手写图解笔记, 小红书图文 — or wants several of them (一键、组合、全套、一稿多发) — e.g. "把这篇文章做成图", "做成长图和知识卡片", "把这个抖音视频做成小红书", "这几篇都做成 X 长图".
 argument-hint: <url|视频链接|文件|粘贴的正文> [长图|X|图解手册|知识卡片] [--style 主题名|all] [--look pen|marker|chalk|print] [--ratio 3:4|4:5|1:1|9:16] [--illustrate] [--verify]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/engine/scripts/doctor.mjs), Bash(node ${CLAUDE_SKILL_DIR}/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../article-fetch/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../video-transcript/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../article-rewrite/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../long-image/scripts/*), Bash(node ${CLAUDE_SKILL_DIR}/../knowledge-cards/scripts/*)
-version: "3.1.0"
+version: "3.2.0"
 ---
 
 # article2media：推荐组合
@@ -37,6 +37,7 @@ version: "3.1.0"
 - **取原文**：文章用 `article-fetch`，视频用 `video-transcript`；用户直接粘贴正文时，自己写 `article.md`（见 pipeline.md 第 1 节）。
 - **手机长图不要直接发 X**：X 会把它压到几百 px 宽。用户要发 X，或原文是 X 链接、用户又没说只发微信时，同时出 `--x`，交付时说清哪个目录发哪里。
 - **长图和卡片分工不同**：长图讲完一整篇；卡片只挑读者以后用得上的几件事，每张单独成立。不要把长图的每一节照搬成一张卡。
+- **好看靠规则，不靠多写形容词**：三种成品都按 `references/aesthetics.md` 做。第一屏只有一个主角，按内容的形状选开场，颜色只用来区分，出图后缩到手机大小再看一遍。
 - 用户要公众号排版、口播视频、翻译、白板、漫画或原文排版时，直接说明 3.0 起不再提供，并说出最接近的做法。
 
 ## 流程

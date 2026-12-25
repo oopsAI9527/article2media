@@ -36,3 +36,5 @@
 }
 .pg-title { letter-spacing: -.01em; }
 .sec-label, .fig-id { text-transform: uppercase; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #5eead4; --op-i: #0d1117; --op-p: #0d1117; --op-pi: #e6e8ee; --op-a: #fbbf24; --op-ai: #0d1117; --op-n: #0d1117; }

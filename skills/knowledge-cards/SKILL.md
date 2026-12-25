@@ -3,7 +3,7 @@ name: knowledge-cards
 description: 知识卡片：把文章或视频逐字稿里读者用得上的内容，做成一组值得收藏和转发的卡片。两种做法：课堂笔记（缺省，像学生听课时手写的笔记：荧光笔划重点，红笔批注，蓝笔写自己的理解，绿笔举例，铅笔写疑问，配手绘曲线、循环、阶梯和便签）；结构卡（16 种卡型按知识的结构选：概念、流程、对比、清单、速查表、决策树、四象限、层级、时间线、全景图、公式、误区、数据、案例、金句、模板）。4 种外观（真实感手写笔记、马克笔、黑板、精排印刷体），6 种手写纸张，4 种比例（3:4 / 4:5 / 1:1 / 9:16），附封面、总览图和发帖文案。每张卡都和原文核对摘录和数字。Use when the user wants 知识卡片, 课堂笔记, 听课笔记, 学霸笔记, 手写笔记, 手绘笔记, 手写图解笔记, 小红书图文, 轮播卡片, 速查卡, 清单图, 3:4 / 4:5 / 1:1 / 9:16 cards, Instagram carousel, X 配图 from an article, URL, transcript or an existing cards.json; also to re-render cards in another look, paper or ratio (换外观、换纸、换比例).
 argument-hint: <article.md|cards.json|目录> [--look pen|marker|chalk|print] [--paper leaf|dot|grid|line|plain|kraft] [--theme 主题名] [--ratio 3:4|4:5|1:1|9:16] [--only 1,3] [--out 目录]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "3.1.0"
+version: "3.2.0"
 ---
 
 # 知识卡片（knowledge-cards）
@@ -53,7 +53,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/cards.mjs <目录> --ratio 4:5 --only 1,3      
 ```
 产出在 `<目录>/cards-<外观>-<比例>/`：`card-00.png`（封面）、`card-01.png …`、`overview.jpg`、`caption.md`（推荐文字、标题候选、标签）。
 
-外观、纸张和比例怎么选，见 cards-schema.md 第 4 节。用户没指定时用手写 3:4。课堂笔记只能手写，不能用 `print`。
+外观、纸张和比例怎么选，见 cards-schema.md 第 4 节。用户没指定时用手写 3:4。精排外观的封面写 `cover.opener`，整张封面只画一个主角（见 `../article2media/references/aesthetics.md`）。课堂笔记只能手写，不能用 `print`。
 
 ## 5. 检查与修正
 1. 版面检查的 ✗（溢出、重叠、字体没加载）必须修：删字，或拆成两张。⚠「偏空」补一条有用的内容，或换一种卡型；不为填满而加话。

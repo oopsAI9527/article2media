@@ -23,6 +23,6 @@ await snap(`<!doctype html><meta charset="utf-8"><style>
 body{margin:0;background:#F2F1EC;font:15px/1.4 -apple-system,'PingFang SC',sans-serif;color:#77746c}
 main{display:grid;grid-template-columns:repeat(5,310px);gap:30px 26px;padding:34px;width:max-content}
 figure{margin:0} figcaption{margin-top:10px} figcaption b{font-size:19px;margin-right:6px;color:#1d1d1b}
-div{height:620px;overflow:hidden;border-radius:12px;box-shadow:0 8px 24px rgba(40,36,28,.14)} img{width:100%;display:block}
+div{height:1000px;overflow:hidden;border-radius:12px;box-shadow:0 8px 24px rgba(40,36,28,.14)} img{width:100%;display:block}
 </style><main>${themes.map((t) => `<figure><div><img src="${url(path.join(tmp, t, 'page-01.png'))}"></div><figcaption><b>${t}</b>${desc(t)}</figcaption></figure>`).join('')}</main>`, out, tmp);
 process.exit(0);

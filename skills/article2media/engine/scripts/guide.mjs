@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Illustrated manual: guide.json (next to article.md) → <dir>/guide/page-01.png …, overview.jpg, caption.md.
-//   node guide.mjs <dir | guide.json> [--only 1,3] [--scale 1|2] [--out DIR] [--check] [--blocks] [--icons]
+//   node guide.mjs <dir | guide.json> [--look NAME] [--only 1,3] [--scale 1|2] [--out DIR] [--check] [--looks] [--openers] [--blocks] [--icons]
 // Every sheet is 940 × 4096: X keeps a long side of 4096 px, so the picture arrives as it was made.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,9 +9,11 @@ import { parseArgs } from 'node:util';
 import { loadBrand, resolveBrand } from './lib/brand.mjs';
 import { findSource } from './lib/source-check.mjs';
 import { launchBrowser } from './lib/chrome.mjs';
-import { BLOCKS, PAGE, validateGuide } from './lib/guide/schema.mjs';
+import { BLOCKS, LOOKS, PAGE, validateGuide } from './lib/guide/schema.mjs';
 import { ICONS } from './lib/guide/icons.mjs';
 import { buildGuide, draw } from './lib/guide/layout.mjs';
+import { lookIssues, measureLook } from './lib/aesthetics.mjs';
+import { OPENERS } from './lib/openers.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CLI = process.env.A2M_CLI || 'guide.mjs';
@@ -22,13 +24,16 @@ try {
     allowPositionals: true,
     options: {
       only: { type: 'string' }, scale: { type: 'string' }, out: { type: 'string', short: 'o' }, brand: { type: 'string' },
+      look: { type: 'string', short: 'l' }, looks: { type: 'boolean' }, openers: { type: 'boolean' },
       check: { type: 'boolean' }, blocks: { type: 'boolean' }, icons: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     },
   }));
 } catch (e) { die(e.message); }
 if (opt.blocks) { for (const [k, [h, use]] of Object.entries(BLOCKS)) console.log(`  ${k.padEnd(9)} ${use}${h ? `（缺省小标题「${h}」）` : ''}`); process.exit(0); }
+if (opt.looks) { for (const [k, v] of Object.entries(LOOKS)) console.log(`  ${k.padEnd(10)} ${v}`); process.exit(0); }
+if (opt.openers) { for (const [k, [n, use, f]] of Object.entries(OPENERS)) console.log(`  ${k.padEnd(9)} ${n}：${use}\n${' '.repeat(12)}字段：${f}`); process.exit(0); }
 if (opt.icons) { console.log(Object.entries(ICONS).map(([k, d]) => `${k} ${d.zh}`).join('、')); process.exit(0); }
-if (opt.help || !positionals[0]) { console.error(`用法：node ${CLI} <工作目录 | guide.json> [--only 1,3] [--scale 2] [--out 目录] [--check] [--blocks] [--icons]`); process.exit(opt.help ? 0 : 2); }
+if (opt.help || !positionals[0]) { console.error(`用法：node ${CLI} <工作目录 | guide.json> [--look 样式] [--only 1,3] [--scale 2] [--out 目录] [--check] [--looks] [--openers] [--blocks] [--icons]`); process.exit(opt.help ? 0 : 2); }
 const S = Number(opt.scale || 1);
 if (![1, 2].includes(S)) die('--scale 只能是 1（发 X）或 2（自己存、打印）');
 
@@ -39,6 +44,8 @@ const dir = path.dirname(file);
 let d;
 try { d = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { die(`读不了 ${file}：${e.message}`, 1); }
 
+if (opt.look) d.look = opt.look;
+const look = d.look || 'classic';
 const { errors, warnings } = validateGuide(d, { source: findSource(dir) });
 if (warnings.length) { console.log(`⚠ 内容提示（${warnings.length}）：`); for (const m of warnings) console.log(`  - ${m}`); }
 if (errors.length) {
@@ -54,7 +61,7 @@ if (pick && ![...pick].every((n) => d.pages[n - 1])) die(`--only 只能写 1–$
 
 const outDir = path.resolve(opt.out || path.join(dir, 'guide'));
 fs.mkdirSync(outDir, { recursive: true });
-const html = buildGuide(d, { css: fs.readFileSync(path.join(ROOT, 'layouts', 'guide.css'), 'utf8'), brand: resolveBrand(loadBrand({ file: opt.brand, dir })) });
+const html = buildGuide(d, { look, css: ['guide.css', ...(look === 'classic' ? [] : ['openers.css', 'guide-looks.css'])].map((f) => fs.readFileSync(path.join(ROOT, 'layouts', f), 'utf8')).join('\n'), brand: resolveBrand(loadBrand({ file: opt.brand, dir })) });
 // Renamed only when the check passes: a failed run leaves the last good set alone.
 const work = path.join(outDir, '.guide.html');
 fs.writeFileSync(work, html);
@@ -73,6 +80,11 @@ try {
     else if (s.used < 0.9) issues.push(['warn', `${at}内容只占 ${Math.round(s.used * 100)}% 的高度，偏空。加一块有用的内容`]);
     for (const t of s.bad) issues.push(['error', `${at}「${t}」超出了自己的框，缩短文字`]);
     for (const t of s.lone) issues.push(['warn', `${at}「${t}…」末行只剩一个字，增减两三个字`]);
+  }
+  if (look !== 'classic') for (const s of sheets) {
+    if (pick && !pick.has(s.page)) continue;
+    const m = await page.evaluate(`(${measureLook})({ root: document.querySelector('article[data-page="${s.page}"]'), width: ${PAGE.w} })`);
+    for (const t of lookIssues(m, { first: true })) issues.push(['warn', `第 ${s.page} 张：${t}`]);
   }
   if (!issues.some(([l]) => l === 'error')) {
     for (const s of sheets) {
@@ -102,7 +114,7 @@ if (bad) {
     for (const f of fs.readdirSync(outDir)) if (/^page-\d+\.png$/.test(f) && !files.includes(f)) fs.rmSync(path.join(outDir, f)); // sheets a longer earlier run left behind
     fs.writeFileSync(path.join(outDir, 'caption.md'), `# 标题\n\n${d.title}\n\n# 正文\n\n${d.recommendation.trim()}\n${(d.tags || []).length ? `\n${d.tags.map((t) => '#' + t.replace(/^#/, '').replace(/\s+/g, '')).join(' ')}\n` : ''}`);
   }
-  fs.writeFileSync(path.join(outDir, 'qa.json'), JSON.stringify({ form: 'guide', size: `${PAGE.w * S}×${PAGE.h * S}`, count: d.pages.length, errors: 0, warnings: issues.map(([, m]) => m) }, null, 2) + '\n');
+  fs.writeFileSync(path.join(outDir, 'qa.json'), JSON.stringify({ form: 'guide', look, size: `${PAGE.w * S}×${PAGE.h * S}`, count: d.pages.length, errors: 0, warnings: issues.map(([, m]) => m) }, null, 2) + '\n');
   console.log(`✓ ${files.length} 张 ${PAGE.w * S}×${PAGE.h * S}：${path.join(outDir, files[0])} …${pick ? '' : `\n  总览：${path.join(outDir, 'overview.jpg')}\n  发帖文案：${path.join(outDir, 'caption.md')}`}`);
 }
 console.log(`\n版面检查：${bad} 个错误，${issues.length - bad} 个提示。`);

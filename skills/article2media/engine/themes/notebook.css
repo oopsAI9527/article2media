@@ -6,7 +6,7 @@
   --font-body: var(--font-head);
   --bg: #FBF8F1;
   --ink: #2A2926;
-  --muted: #857F74;
+  --muted: #6a645c;
   --rule: #D6CEBE;
   --rule-soft: #E7E0D2;
   --fig-bg: #FFFFFF;
@@ -42,3 +42,8 @@ p b, li b, .q b, .pg-intro b, .pg-closing b {
   background: linear-gradient(transparent 55%, rgba(255, 207, 72, .7) 55%);
   color: var(--ink);
 }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #3a5c9c; --op-i: #fff; --op-p: #fff; --op-pi: #2a2926; --op-a: #ffd95e; --op-ai: #2a2926; }
+/* The same accents, one step deeper, where they are used as text (or behind white text): 4.5 : 1 on this paper. */
+:root { --accent-1-text: #3a5c9c; --accent-2-text: #c5452c; --accent-3-text: #447c50; --accent-4-text: #8a5a9c; --accent-5-text: #9b641d; --accent-6-text: #287c7c; }
+.box.hl { background: var(--acc-ink, var(--acc)); }

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { esc, md } from '../markup.mjs';
+import { openerHtml } from '../openers.mjs';
 import { DOODLES } from './doodles.mjs';
 import { notebookBody, notebookTitle } from './notebook.mjs';
 import { TYPES, pictureFile, ratioHeight } from './schema.mjs';
@@ -98,6 +99,7 @@ const photo = (img, dir, cls = '') => {
   return `<figure class="photo ${cls}"><i class="tape"></i><img src="data:${mime};base64,${fs.readFileSync(file).toString('base64')}" alt="${esc(img.alt || '')}">${img.caption ? w('figcaption', '', img.caption) : ''}</figure>`;
 };
 
+const openerCss = () => fs.readFileSync(new URL('layouts/openers.css', ENGINE), 'utf8');
 export function buildCardsPage(d, { dir, ratio = '3:4', look, paper, themeCss = '', brand = {} }) {
   const css = fs.readFileSync(new URL('layouts/cards.css', ENGINE), 'utf8');
   const font = (f) => new URL(`assets/card-fonts/${f}`, ENGINE).href;
@@ -122,7 +124,10 @@ export function buildCardsPage(d, { dir, ratio = '3:4', look, paper, themeCss = 
       ${c.takeaway ? `<aside data-box="c3" data-box-fill="wash3">${w('p', '', c.takeaway, '', 'g')}</aside>` : ''}
     </div>${foot(`${i + 1} / ${total}`)}</article>`;
   });
-  if (d.cover !== false) {
+  if (d.cover?.opener && look === 'print') {
+    const v = d.cover;
+    out.unshift(`<article class="cover opn" data-card="0" data-kind="cover"><div class="c-body">${openerHtml({ ...v.opener, title: v.title, lead: v.subtitle, top: `<span>${esc(v.kicker || sign || '知识卡片')}</span><span>共 ${total} 张</span>` })}</div></article>`);
+  } else if (d.cover !== false) {
     const v = d.cover;
     out.unshift(`<article class="cover" data-card="0" data-kind="cover"><div class="c-body">
       ${w('p', 'kick', v.kicker || d.credit)}
@@ -143,7 +148,7 @@ export function buildCardsPage(d, { dir, ratio = '3:4', look, paper, themeCss = 
     <filter id="felt" x="-2%" y="-10%" width="104%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".012 .35" numOctaves="2" seed="5" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.65" result="m"/><feComposite in="SourceGraphic" in2="m" operator="in"/></filter>
     <filter id="fiber" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".7 .5" numOctaves="4" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 .35  0 0 0 0 .3  0 0 0 0 .22  0 0 0 -.4 .235"/></filter>
     <filter id="cloud" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .009" numOctaves="3" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 ${look === 'chalk' ? '1' : '.45'}  0 0 0 0 ${look === 'chalk' ? '1' : '.36'}  0 0 0 0 ${look === 'chalk' ? '1' : '.2'}  0 0 0 ${look === 'chalk' ? '.3' : '.42'} ${look === 'chalk' ? '-.1' : '-.21'}"/></filter></defs></svg>`;
-  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${look === 'print' ? themeCss : ''}\n${faces}\n${css}\narticle{height:${H}px}</style></head>
+  const html = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(d.title)}</title>${d.cover?.opener && look === 'print' ? `<style>${openerCss()}</style>` : ''}<style>${look === 'print' ? themeCss : ''}\n${faces}\n${css}\narticle{height:${H}px}</style></head>
 <body class="k-${look} p-${paper} r-${ratio.replace(':', 'x')}">${filters}<main>${out.join('\n')}</main>
 <script>${HAND_JS}</script><script>window.__cfg=${JSON.stringify(cfg).replaceAll('<', '\\u003c')}</script></body></html>`;
   return { html, count: out.length, first: d.cover === false ? 1 : 0 };

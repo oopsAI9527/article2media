@@ -19,6 +19,7 @@ import { loadBrand, resolveBrand, brandCss } from './lib/brand.mjs';
 import { findSource, sourceChecks, xVerbatimChecks } from './lib/source-check.mjs';
 import { resolveIllustrations, resolveImageFigures } from './lib/illustrations.mjs';
 import { qaInPage } from './lib/qa.mjs';
+import { lookIssues, measureLook } from './lib/aesthetics.mjs';
 import { launchBrowser } from './lib/chrome.mjs';
 import { X_SPLIT, X_STRIP, X_TEXT, measureCuts, planStrips, groupPosts, stripName, parseStripName } from './lib/x-strips.mjs';
 
@@ -168,7 +169,7 @@ const baseOut = path.resolve(opt.out || path.dirname(contentPath));
 const outDirFor = (theme) => (themes.length > 1 || !opt.out ? path.join(baseOut, `${theme}${xText ? '-x' : xPage ? '-x-split' : ''}`) : baseOut);
 
 async function renderLong(browser, theme, themeCss, nAcc, outDir, report) {
-  const layoutCss = COMPONENTS_CSS + '\n' + readCss('long.css') + '\n' + readCss('long-mobile.css');
+  const layoutCss = COMPONENTS_CSS + '\n' + readCss('long.css') + '\n' + readCss('long-mobile.css') + (content.opener ? '\n' + readCss('openers.css') : '');
   const first = report.length;
   const xCounts = []; // X: strips per rendered page
   for (let pi = 0; pi < content.pages.length; pi++) {
@@ -185,6 +186,8 @@ async function renderLong(browser, theme, themeCss, nAcc, outDir, report) {
         await page.goto(pathToFileURL(htmlPath).href);
         const fontStatus = await page.settle(25000);
         const qa = await page.evaluate(qaInPage, { maxHeight });
+        const seen = await page.evaluate(`(${measureLook})({ root: document.querySelector('.page'), width: ${longW} })`);
+        for (const msg of lookIssues(seen, { first: pi === 0 && !!content.opener })) qa.issues.push({ level: 'warn', where: '观感', msg });
         if (fontStatus === 'timeout') qa.issues.push({ level: 'warn', where: '字体', msg: '等待网络字体超时，部分文字可能使用了回退字体' });
         if (xPage) {
           entries = await renderStrips(page, qa, pi, entry, outDir, X_SPLIT);

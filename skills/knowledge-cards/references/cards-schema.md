@@ -62,7 +62,8 @@
     "kicker": "可选：标题上方的小字，缺省用 credit",
     "doodle": ["star", "note"],         // 最多 3 个小图；或者用 image
     "image": { "src": "images/a.png", "alt": "…", "caption": "可选" },
-    "points": ["可选：里面有什么", "…"]
+    "points": ["可选：里面有什么", "…"],
+    "opener": { "kind": "stack", "cards": [{ "t": "流程", "icon": "stairs" }, { "t": "对比", "icon": "scale" }, { "t": "清单", "icon": "list" }] }   // 只用于精排外观：封面整张画成一个主角，doodle、image、points 不再画
   },
   "recommendation": "发帖时的推荐文字",    // 必填，写进 caption.md
   "tags": ["知识卡片", "…"],             // 可选
@@ -70,6 +71,8 @@
   "cards": [ … ]
 }
 ```
+
+`cover.opener` 有 8 种（书、海报、大数、标本、屏幕、对照、卡片、路线），怎么选、字段怎么写见 `../article2media/references/aesthetics.md` 第 2 节和 `../article-rewrite/references/content-schema.md` 的「开场」。精排封面都写上；手写、马克笔、黑板用 `doodle`。
 
 推荐文字怎么写：先说这组卡解决什么问题，再点出哪一张最值得单独存、为什么。不复述每张卡的内容。
 
@@ -183,6 +186,8 @@
 - 提示"末行只剩一两个字"时，增减两三个字。
 
 ## 6. 出图后看什么
+
+先按 `../article2media/references/aesthetics.md` 第 6 节看封面和总览，再看：
 
 - 标题断行有没有把一个词拆开；有就改写，或在封面标题里用 `\n` 断行。
 - 箭头方向、分支连线和文字说的关系是不是一致。

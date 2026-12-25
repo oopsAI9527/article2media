@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { plain, vlen } from '../markup.mjs';
 import { unsourcedNumbers, verbatimKey } from '../source-check.mjs';
+import { checkOpener } from '../openers.mjs';
 import { DOODLES } from './doodles.mjs';
 import { bare, checkNotebook } from './notebook.mjs';
 
@@ -67,6 +68,8 @@ export function validateCards(d, { source, dir, ratio = '3:4', look } = {}) {
       if (!str(d.cover.subtitle)) top('缺少 cover.subtitle（一句话说清读者看完能得到什么）');
       if (d.cover.image && !pictureFile(d.cover.image.src, dir)) top(`cover.image 找不到：${d.cover.image.src}（要用工作目录内的 png / jpg / webp）`);
       for (const x of [].concat(d.cover.doodle || [])) if (!DOODLES[x]) top(`cover.doodle 没有「${x}」，可用：${Object.keys(DOODLES).join('、')}`);
+      if (d.cover.opener) for (const m of checkOpener(d.cover.opener)) top(`cover.${m}`);
+      if (d.cover.opener && look && look !== 'print') warnings.push('cover.opener 只用在精排外观（--look print）；手写外观仍用 doodle');
       if (d.cover.points && (!Array.isArray(d.cover.points) || !d.cover.points.every(str))) top('cover.points 应为文字数组');
     }
   }

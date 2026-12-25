@@ -6,7 +6,7 @@
   --font-body: 'Noto Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
   --bg: #EEF0FF;
   --ink: #1C1442;
-  --muted: #6A6496;
+  --muted: #5f5a87;
   --rule: #C9C6F0;
   --rule-soft: #DFDDF7;
   --fig-bg: #FFFFFF;
@@ -89,3 +89,7 @@
 /* The display face is for headlines; sentences and small titles use the body face */
 .pg-closing, .qt-text, .p-quote .q { font-family: var(--font-body); font-weight: 900; }
 .p-quote .q { font-weight: 400; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #6446ea; --op-i: #fff; --op-p: #fff; --op-pi: #1c1442; --op-a: #ff9adb; --op-ai: #1c1442; }
+/* The same accents, one step deeper, where they are used as text (or behind white text): 4.5 : 1 on this paper. */
+:root { --accent-1-text: #6a48ff; --accent-2-text: #cb1586; --accent-3-text: #00749b; --accent-4-text: #1d7b4a; --accent-5-text: #b8491b; --accent-6-text: #9540da; }

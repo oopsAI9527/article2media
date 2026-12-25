@@ -1,7 +1,7 @@
 {
   "name": "article2media",
   "description": "article2media：把文章或视频做成手机长图、图解手册、X 长图和知识卡片。5 个可单独使用的 skill（文章抓取、视频转文字、改写、长图、知识卡片）+ 一键组合入口。",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "owner": {
     "name": "LeiLiu"
   },
@@ -9,7 +9,7 @@
     {
       "name": "article2media",
       "description": "文章 / 视频 → 手机长图、X 长图、知识卡片：5 个独立能力 + 推荐组合",
-      "version": "3.1.0",
+      "version": "3.2.0",
       "source": "./"
     }
   ]

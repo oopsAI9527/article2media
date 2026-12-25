@@ -51,3 +51,5 @@
 .cl-card { border: 3px solid #111111; border-top: 10px solid var(--acc); box-shadow: 5px 5px 0 #111111; border-radius: var(--radius); }
 
 .pg-title { letter-spacing: -.01em; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #ffd23f; --op-i: #111; --op-p: #fff; --op-pi: #111; --op-a: #ff7eb3; --op-ai: #111; --op-n: #111; }

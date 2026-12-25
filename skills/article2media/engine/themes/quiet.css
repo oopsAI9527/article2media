@@ -9,7 +9,7 @@
   --bg: #FAF6EC;
   --ink: #292621;
   --ink-strong: #1E1B17;
-  --muted: #746F68;
+  --muted: #6f6a63;
   --rule: #DED7CC;
   --rule-soft: #EAE4D8;
   --fig-bg: #F4EEE1;
@@ -23,9 +23,9 @@
   --guard-muted: #B5AC9D;
   --guard-x: #D9826F;
   /* One accent for the whole piece: it marks turns, control points and load-bearing numbers. */
-  --accent-1: #B6533F;
-  --accent-2: #B6533F;
-  --accent-3: #B6533F;
+  --accent-1: #ab4e3b;
+  --accent-2: #ab4e3b;
+  --accent-3: #ab4e3b;
   --w-title: 700;
   --w-h2: 700;
   --h2-ink: var(--ink);
@@ -41,3 +41,5 @@
 
 .box.hl { background: transparent; color: var(--acc-text); border-width: 1.6px; }
 .pg-closing { font-weight: 700; }
+/* Opener: ground, object and one loud accent (lib/openers.mjs). */
+:root { --op-g: #efe7d4; --op-i: #1e1b17; --op-p: #fdfaf3; --op-pi: #1e1b17; --op-a: #b04d39; --op-ai: #fdfaf3; }
