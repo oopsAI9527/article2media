@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ENGINE, ROOT, run, snap, url } from './sheet.mjs';
+import { ENGINE, ROOT, panel, run } from './sheet.mjs';
 
 const args = process.argv.slice(2).filter((a) => a !== '--legacy');
 const content = path.resolve(args[0] || path.join(ROOT, 'skills', 'article-rewrite', 'examples', 'dan-koe.json'));
@@ -19,10 +19,7 @@ const desc = (t) => (fs.readFileSync(path.join(ENGINE, 'themes', `${t}.css`), 'u
 const queue = [...themes];
 await Promise.all([0, 1, 2].map(async () => { for (let t; (t = queue.shift());) await run('render.mjs', [content, '--theme', t, '--page', '1', '--scale', '1', '--out', path.join(tmp, t)]); }));
 
-await snap(`<!doctype html><meta charset="utf-8"><style>
-body{margin:0;background:#F2F1EC;font:15px/1.4 -apple-system,'PingFang SC',sans-serif;color:#77746c}
-main{display:grid;grid-template-columns:repeat(5,310px);gap:30px 26px;padding:34px;width:max-content}
-figure{margin:0} figcaption{margin-top:10px} figcaption b{font-size:19px;margin-right:6px;color:#1d1d1b}
-div{height:1000px;overflow:hidden;border-radius:12px;box-shadow:0 8px 24px rgba(40,36,28,.14)} img{width:100%;display:block}
-</style><main>${themes.map((t) => `<figure><div><img src="${url(path.join(tmp, t, 'page-01.png'))}"></div><figcaption><b>${t}</b>${desc(t)}</figcaption></figure>`).join('')}</main>`, out, tmp);
+await panel('手机长图', `${themes.length} 套${process.argv.includes('--legacy') ? '旧' : ''}主题，X 长图和精排卡片也用这些主题`, [
+  { cols: 7, ratio: 1.9, tiles: themes.map((t) => ({ img: path.join(tmp, t, 'page-01.png'), t: desc(t).split(' ')[0], s: t })) },
+], out, tmp);
 process.exit(0);
