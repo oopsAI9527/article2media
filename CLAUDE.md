@@ -76,7 +76,7 @@ node tests/run-all.mjs --themes quiet     # the matrix for some themes (new them
 node tests/visual.mjs [--update]          # pixel regression against tests/baseline/ (needs local fonts)
 node tests/eval-score.mjs <dir> --ref <dir>   # score a model's 改写 → 手机长图 run (see tests/model-eval.md)
 node tests/theme-sheet.mjs                # regenerate docs/themes.jpg
-node tests/showcase.mjs                   # regenerate docs/{guide,x,notes,cards,posters,openers}.jpg (README pictures share one frame: panel() in tests/sheet.mjs)
+node tests/showcase.mjs                   # regenerate docs/{hero,guide,x,notes,cards,posters,openers}.jpg (hero() is the README header, the rest share one frame: panel(); both in tests/sheet.mjs)
 claude plugin validate .
 ```
 

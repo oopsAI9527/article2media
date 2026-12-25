@@ -12,7 +12,7 @@
 
 **其他**
 
-- README 重写：开头是全部类型的示例图，后面只留介绍。示例图由 `tests/showcase.mjs` 和 `tests/theme-sheet.mjs` 生成。
+- README 重写：开头一张头图，四种成品各配示例图，后面是安装、使用和常见问题。示例图由 `tests/showcase.mjs` 和 `tests/theme-sheet.mjs` 生成。
 - 修复：开场标题断行时，左引号或左括号不再留在上一行末尾。
 
 ## 3.2.0 · 2026-12-25
