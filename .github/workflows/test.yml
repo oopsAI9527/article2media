@@ -14,6 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        parts: ['skills,unit,source,batch,transcript,long,guide,posters,notes', cards]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
@@ -33,8 +34,10 @@ jobs:
         run: node skills/article2media/scripts/fonts.mjs
       - name: 检查环境
         run: node skills/article2media/engine/scripts/doctor.mjs
+      # One system has ffmpeg, the others test what happens without it.
+      - name: 安装 ffmpeg
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
       # The theme matrix and the pixel comparison stay local: slow, and the baselines belong to one machine.
-      - name: 逻辑和文件
-        run: node tests/run-all.mjs --only skills,unit,source,batch,transcript
-      - name: 出图
-        run: node tests/run-all.mjs --only long,guide,posters,notes
+      - name: 自测
+        run: node tests/run-all.mjs --only ${{ matrix.parts }}

@@ -83,6 +83,6 @@ node tests/showcase.mjs                   # regenerate docs/{hero,social,guide,x
 claude plugin validate .
 ```
 
-CI runs everything except the theme matrix, the structured cards and the pixel comparison, on three systems.
+CI runs everything except the theme matrix and the pixel comparison, on three systems.
 
 Pass = every check ✓ and 0 layout errors per render. With local fonts installed (`fonts.mjs`) each render has its own Chrome cache and renders can run in parallel; without them they share `<cache>/http-cache`, so run one at a time. After changing a layout or theme, look at the rendered PNGs (and `review/` slices / `overview.jpg`), not just the test result.

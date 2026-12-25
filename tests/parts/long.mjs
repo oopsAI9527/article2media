@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { OUT, PNG, ROOT, check, exec, finish, gallery, pngInfo, run, wrapper } from './lib.mjs';
 
+// Without ffmpeg every strip says so, and that line mentions the cuts too; it is not a finding about where they fall.
+const noCutHint = (out) => !/切口/.test(out.replace(/.*没有 ffmpeg.*/g, ''));
 const tmpContent = (patch) => {
   const c = { ...JSON.parse(fs.readFileSync(gallery, 'utf8')), ...patch };
   const f = path.join(OUT, `content-${Object.keys(patch).join('-') || 'plain'}.json`);
@@ -46,7 +48,7 @@ const tmpContent = (patch) => {
     const ihdr = xs.map((x) => pngInfo(path.join(xd, x)));
     const ff = spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0;
     const perPage = g.pages.map((_, i) => xs.filter((x) => x.startsWith(`x-${String(i + 1).padStart(2, '0')}-`)).length);
-    check('--x：每页切成 1080 宽、高 ≤ 2048 的分屏，PNG-8，0 错误、没有切口提示', rb.code === 0 && /版面检查：0 个错误/.test(rb.out) && !/切口/.test(rb.out) && perPage.every((n) => n >= 1)
+    check('--x：每页切成 1080 宽、高 ≤ 2048 的分屏，PNG-8，0 错误、没有切口提示', rb.code === 0 && /版面检查：0 个错误/.test(rb.out) && noCutHint(rb.out) && perPage.every((n) => n >= 1)
       && ihdr.every((d) => d.w === 1080 && d.h <= 2048 && d.h >= 300 && (!ff || d.type === 3)), rb.out + JSON.stringify(ihdr));
     check('--x：切得不碎（每张平均高 ≥ 1300）、列出发帖分组', ihdr.reduce((a, d) => a + d.h, 0) / Math.max(1, ihdr.length) >= 1300 && /发帖分组/.test(rb.out) && /第 1 帖/.test(rb.out), rb.out);
     const xh = fs.existsSync(path.join(xd, 'page-01.html')) ? fs.readFileSync(path.join(xd, 'page-01.html'), 'utf8') : '';
@@ -90,7 +92,7 @@ const tmpContent = (patch) => {
       rb = run([xc, '--x', 'text', '--out', xo]);
       const bs = fs.readdirSync(xo).filter((x) => /^x-\d+-\d+\.png$/.test(x)).sort();
       const bi = bs.map((x) => pngInfo(path.join(xo, x)));
-      check('--x text：只有 X 稿也能出；切成 1080 宽、高 ≤ 宽的 2.6 倍的竖条，PNG-8，0 错误、没有切口提示、列出发帖分组', rb.code === 0 && /只有 X 稿/.test(rb.out) && /版面检查：0 个错误/.test(rb.out) && !/切口/.test(rb.out)
+      check('--x text：只有 X 稿也能出；切成 1080 宽、高 ≤ 宽的 2.6 倍的竖条，PNG-8，0 错误、没有切口提示、列出发帖分组', rb.code === 0 && /只有 X 稿/.test(rb.out) && /版面检查：0 个错误/.test(rb.out) && noCutHint(rb.out)
         && bi.length >= 2 && bi.every((d) => d.w === 1080 && d.h <= Math.round(1080 * 2.6) + 40 && (!ff || d.type === 3)) && /第 1 帖/.test(rb.out), rb.out + JSON.stringify(bi));
       check('--x text：上次留下的旧竖条和完整版的 page-NN.html 删掉了', !fs.existsSync(path.join(xo, 'x-02-1.png')) && !fs.existsSync(path.join(xo, 'page-01.html')), fs.readdirSync(xo).join(' '));
       const bh = fs.existsSync(path.join(xo, 'x.html')) ? fs.readFileSync(path.join(xo, 'x.html'), 'utf8') : '';

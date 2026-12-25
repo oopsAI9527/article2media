@@ -41,14 +41,14 @@ for (const [name, fn, want] of [
   check('原文没有的数字 → 提示', validateCards(d, { source, dir, ratio: '3:4', look: 'pen' }).warnings.some((x) => /37/.test(x)));
 }
 
-// Every look × ratio, plus the other papers. Three at a time: each run is its own Chrome. `--half 1|2` does half of them,
-// so run-all can put the two halves side by side.
-const half = Number(process.argv[process.argv.indexOf('--half') + 1]) || 0;
+// Every look × ratio, plus the other papers. Each run is its own Chrome. `--part 1|2|3|4` does a quarter of them
+// (one ratio in every look), so run-all can put the quarters side by side.
+const part = Number(process.argv[process.argv.indexOf('--part') + 1]) || 0;
 const all = [
   ...Object.keys(LOOKS).flatMap((l) => RATIO_NAMES.map((r) => ({ l, r, a: ['--look', l, '--ratio', r, ...(l === 'print' ? ['--theme', 'midnight'] : [])] }))),
   ...PAPERS.slice(1).map((p) => ({ l: `pen·${p}`, r: '3:4', a: ['--paper', p, '--only', '1'] })),
 ];
-const jobs = half ? all.filter((_, i) => i % 2 === half - 1) : all; // half 1 holds pen 3:4, which the checks below use
+const jobs = part ? all.filter((_, i) => i % 4 === part - 1) : all; // part 1 holds pen 3:4, which the checks below use
 const go = (j, i) => new Promise((done) => {
   j.out = path.join(OUT, `r${i}`);
   const p = spawn(process.execPath, [CARDS, dir, ...j.a, '--out', j.out]);
@@ -56,14 +56,14 @@ const go = (j, i) => new Promise((done) => {
   p.on('close', (code) => done({ ...j, code, text: out }));
 });
 const queue = jobs.map((j, i) => () => go(j, i)), results = [];
-await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) results.push(await queue.shift()()); }));
+await Promise.all(Array.from({ length: part ? 2 : 4 }, async () => { while (queue.length) results.push(await queue.shift()()); }));
 for (const j of results.sort((a, b) => (a.l + a.r).localeCompare(b.l + b.r))) {
   const pngs = j.code === 0 ? fs.readdirSync(j.out).filter((f) => /^card-\d+\.png$/.test(f)) : [];
   const want = j.a.includes('--only') ? 1 : deck.cards.length + 1;
   check(`${j.l} ${j.r}：${pngs.length} 张，尺寸对，0 错误`, pngs.length === want && pngs.every((f) => { const s = pngInfo(path.join(j.out, f)); return s.w === 1080 && s.h === ratioHeight(j.r) * 2; }), j.text);
 }
 // Openers on the print cover: the tallest ones on every ratio (the square card scales them down), with the theme's fonts kept.
-if (half !== 1) {
+if (!part || part === 2) {
   const cd = path.join(OUT, 'openers'), O = { book: { kind: 'book', tabs: ['流程', '对比', '清单'] }, versus: { kind: 'versus', left: { t: '写话题' }, right: { t: '写结论' }, pick: 'right' }, path: { kind: 'path', stops: ['圈内容', '写标题', '出第一版', '重写', '发出去'].map((t) => ({ t })) } };
   const runs = await Promise.all(Object.entries(O).flatMap(([k, opener]) => {
     const at = path.join(cd, k);
@@ -80,7 +80,7 @@ if (half !== 1) {
   const c = clone(); c.cover = { title: '标题', opener: { kind: 'poster' } };
   check('手写外观写了 cover.opener → 提示只用于精排', validateCards(c, { source, dir, ratio: '3:4', look: 'pen' }).warnings.some((x) => /精排/.test(x)));
 }
-if (half === 2) finish();
+if (part > 1) finish();
 else {
 const full = results.find((j) => j.l === 'pen' && j.r === '3:4').out;
 check('附带文件：总览、发帖文案（含标签）、图片说明、qa.json', ['overview.jpg', 'alt.md', 'cards.html'].every((f) => fs.existsSync(path.join(full, f)))

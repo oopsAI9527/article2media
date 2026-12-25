@@ -19,7 +19,8 @@ const themes = arg('--themes') || (process.argv.includes('--quick') ? 'editorial
 // "all" is cut in groups so the matrix runs side by side too.
 const groups = themes === 'all' ? [0, 1, 2].map((g) => catalog.main.filter((_, i) => i % 3 === g).join(',')) : [themes];
 const parts = [
-  ['notes', 'parts/notes.mjs'], ['cards-1', 'parts/cards.mjs', '--half', '1'], ['cards-2', 'parts/cards.mjs', '--half', '2'], ['long', 'parts/long.mjs'], ['guide', 'parts/guide.mjs'], ['posters', 'parts/posters.mjs'],
+  ...[1, 2, 3, 4].map((n) => [`cards-${n}`, 'parts/cards.mjs', '--part', String(n)]), // the slowest go first
+  ['notes', 'parts/notes.mjs'], ['long', 'parts/long.mjs'], ['guide', 'parts/guide.mjs'], ['posters', 'parts/posters.mjs'],
   ...groups.map((t, i) => [groups.length > 1 ? `matrix-${i + 1}` : 'matrix', 'parts/matrix.mjs', '--themes', t]),
   ['visual', 'visual.mjs'], ['transcript', 'parts/transcript.mjs'], ['batch', 'parts/batch.mjs'], ['source', 'parts/source.mjs'], ['skills', 'parts/skills.mjs'], ['unit', 'unit.mjs'],
 ].filter(([n]) => !arg('--only') || arg('--only').split(',').some((o) => n === o || n.startsWith(`${o}-`)));
@@ -36,6 +37,6 @@ const runPart = ([name, file, ...args]) => new Promise((done) => {
   });
 });
 const queue = [...parts];
-await Promise.all(Array.from({ length: 4 }, async () => { while (queue.length) await runPart(queue.shift()); }));
+await Promise.all(Array.from({ length: 5 }, async () => { while (queue.length) await runPart(queue.shift()); }));
 console.log(failed.length ? `\n✗ 没通过：${failed.join('、')}` : `\n✓ ${parts.length} 部分全部通过`);
 process.stdout.write('', () => process.exit(failed.length ? 1 : 0));
