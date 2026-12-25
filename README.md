@@ -11,9 +11,50 @@
 [![node](https://img.shields.io/badge/node-%E2%89%A5%2022-339933)](#依赖)
 [![npm deps](https://img.shields.io/badge/npm%20dependencies-0-2ea043)](#工作原理)
 
-[快速开始](#快速开始) · [知识卡片](#知识卡片) · [长图](#长图) · [批量和数据](#批量发布清单和数据) · [安装](#安装) · [English](#english)
+[全部样式](#全部样式) · [快速开始](#快速开始) · [知识卡片](#知识卡片) · [长图](#长图) · [批量和数据](#批量发布清单和数据) · [安装](#安装) · [English](#english)
 
 </div>
+
+## 全部样式
+
+想用哪种，直接说名字，例如“用暮色”“换成图鉴样式”“黑板外观”。不指定时，Claude 按内容挑。点“用在哪”一栏的链接看实际效果。
+
+| 用在哪 | 样式 | 样子 | 适合的内容 |
+|---|---|---|---|
+| **[手机长图、X 长图、精排卡片](docs/themes.jpg)**<br>13 套主推主题 | 商业杂志 `editorial` | 暖白纸、宋体、沉稳主色 | 商业分析、方法论、行业观察 |
+| | 瑞士极简 `swiss` | 白底、粗黑线、红黑两色 | 数据报告、研究综述、财经 |
+| | 静线 `quiet` | 暖纸、细线、大留白 | 单一观念、书和论文解读 |
+| | 暮色 `dusk` | 茄紫色块、腮红底、莓红强调 | 新产品、新功能的解读和建议 |
+| | 便当格 `bento` | 浅灰底、白色圆角卡片 | 测评、对比、盘点 |
+| | 新粗野大字报 `brutal` | 粗黑描边、硬投影、撞色 | 教程、避坑清单、反常识观点 |
+| | 多巴胺 `dopamine` | 糖果色、大圆角、彩色光斑 | 好物、美食、生活方式 |
+| | 深色科技 `midnight` | 近黑底、霓虹色 | AI、编程、开发者工具 |
+| | 电影感 `film` | 暖黑底、胶片颗粒、宽银幕黑边 | 影视评论、人物、访谈 |
+| | 国潮 `guochao` | 朱红明黄、印章、祥云 | 节庆、非遗、国货、文旅 |
+| | 新中式 `shanshui` | 宣纸、石青石绿、朱砂印 | 历史、诗词、茶与器物 |
+| | 格纹手帐 `notebook` | 方格纸、手写感字体、荧光笔 | 学习方法、读书和课程笔记 |
+| | 千禧 Y2K `y2k` | 液态铬、镭射彩光、斜体标题 | 美妆、娱乐、二次元 |
+| **[图解手册](docs/guide.jpg)**<br>5 套样式 | 大字报 `poster` | 钴蓝底、黄色主角、巨大数字 | 观点、规则、避坑 |
+| | 色块 `blocks` | 每节一条色带、粗描边 | 清单、速查、新手教程 |
+| | 图鉴 `atlas` | 墨绿与赭黄、双线图框 | 讲清一个东西由什么组成 |
+| | 蓝图 `blueprint` | 深蓝方格纸、白线、橙色标注 | 工具、代码、架构 |
+| | 白册 `mono` | 白纸、荧光笔标题、黑白加一种黄 | 提示词、写作、学习方法 |
+| **[知识卡片](#知识卡片)**<br>5 种外观 | [课堂笔记](docs/notes.jpg)（默认） | 活页纸、多色笔、荧光笔、手绘图 | 听课、读文章记下的一页 |
+| | [手写手帐](docs/cards.jpg) `pen` | 胶带、索引贴、便利贴 | 结构卡，亲切好读 |
+| | [马克笔白板](docs/card-looks.jpg) `marker` | 粗笔大字、色块、对话气泡 | 结构卡，像开会讲给人听 |
+| | [黑板](docs/card-looks.jpg) `chalk` | 木框、彩色粉笔、斜线填充 | 结构卡，像老师上课 |
+| | [精排](docs/cards-print.jpg) `print` | 印刷体，每种卡型一套版面，配色用上面的主题 | 结构卡，和长图配成一套 |
+| **[X 文字版](docs/x-kinds.jpg)**<br>5 种排法 | 故事 `story`、教程 `tutorial`、清单 `list`、报告 `report`、新闻 `news` | 以文字为主，配色用上面的主题 | 按稿子的类型选 |
+| **[第一屏](docs/openers.jpg)**<br>8 种开场 | 书、海报、大数、标本、屏幕、对照、卡片、路线 | 一屏只放一个主角 | 按内容的形状选，见[第一屏](#第一屏) |
+
+<details>
+<summary><b>另有 9 套旧主题，仍可按名字使用</b></summary>
+
+云舞白 `cloud`、暖色大地 `earth`、备忘录 `memo`、液态玻璃 `glass`、拼贴手账 `collage`、波普漫画 `pop`、像素复古 `pixel`、繁荣主义 `prosperity`、孔版印刷 `riso`。图解手册的 3.1 原版样式 `classic` 也还在。
+
+</details>
+
+## 三种成品
 
 ![手机长图、X 长图和知识卡片](docs/showcase.jpg)
 
@@ -151,8 +192,7 @@ X 手机 App 默认只显示长边 2048 px 的版本。一张 1080×9000 的长�
 
 ![图解手册的 5 套样式：大字报、色块、图鉴、蓝图、白册](docs/guide.jpg)
 
-- 5 套样式：大字报、色块、图鉴、蓝图、白册。说“换成图鉴样式”就行，不用重写内容。
-
+- 换样式不用重写内容，说“换成图鉴样式”就行。
 - 每张固定 940×4096，正好是 X 保留的最长边，原图不会被缩小。X 手机 App 默认先显示较小的版本，点开载入原图最清楚。
 - 张数由内容决定。每张有一个流程图，再从步骤、表格、对照、数字、可抄走的句子里按内容选几块。
 - 每张都要附上依据的原文，脚本逐字核对。流程图通常是 Claude 归纳的，发布前请看一遍。
@@ -285,7 +325,7 @@ node tests/run-all.mjs --only cards-1,long      # 只跑其中几组
 node tests/visual.mjs                           # 和 tests/baseline/ 逐像素对比（需要本地字体）
 node tests/eval-score.mjs <目录> --ref <目录>    # 换模型回归（流程见 tests/model-eval.md）
 node tests/theme-sheet.mjs                      # 重新生成 docs/themes.jpg
-node tests/showcase.mjs                         # 重新生成 docs/ 里的 showcase、openers、notes、cards、guide 五张图
+node tests/showcase.mjs                         # 重新生成 docs/ 里其余的示例图
 claude plugin validate .
 ```
 
@@ -298,7 +338,7 @@ claude plugin validate .
 **article2media** is a set of open-source Claude Code / Codex skills (also a Claude Code plugin) that turns one article or video into Chinese knowledge images people save and share. Three outputs:
 
 - **Phone long image**: 1080 px single column with charts and data panels, in 13 themes.
-- **Illustrated manual** (a kind of long image): a numbered set of 940 × 4096 sheets, one topic each, with a flow diagram, steps, tables and lines to copy.
+- **Illustrated manual** (a kind of long image): a numbered set of 940 × 4096 sheets, one topic each, with a flow diagram, steps, tables and lines to copy, in 5 looks.
 - **X long image**: `--x` cuts the phone pages between blocks into 1080-wide strips at most 2048 px tall, so X never downsizes them; `--x text` is a text-first piece with quotes checked word for word against the article.
 - **Knowledge cards**: by default, a page of handwritten **lecture notes** — highlighter, margin remarks, hand-drawn figures and sticky notes, with one pen colour for each voice (source, key point, own words, example, question). Or 16 structured card types chosen by the structure of the knowledge (steps, comparison, checklist, lookup table, decision tree, matrix, formula, template, …). Looks: pen on notebook paper, marker, chalkboard, and print for structured cards; four ratios. Every card names the passage it is based on, and the passage is checked against the source.
 
