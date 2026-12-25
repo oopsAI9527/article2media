@@ -25,7 +25,7 @@ import { OUT, ROOT, SKILL, SKILLS, check, exec, finish, lib, wrapper } from './l
       }
     }
   }
-  check(`${dirs.length} 个 skill：SKILL.md 名字与目录一致、版本都是 ${plugin.version}、描述 ≤ 1024 字符、引用的脚本和文档都存在`, dirs.length === 6 && !bad.length, bad.join('\n'));
+  check(`${dirs.length} 个 skill：SKILL.md 名字与目录一致、版本都是 ${plugin.version}、描述 ≤ 1024 字符、引用的脚本和文档都存在`, dirs.length === 7 && !bad.length, bad.join('\n'));
   check('插件与市场版本一致', market.version === plugin.version && market.plugins.every((p) => p.version === plugin.version), JSON.stringify([plugin.version, market.version]));
   const wrappers = dirs.flatMap((d) => fs.existsSync(path.join(SKILLS, d, 'scripts')) ? fs.readdirSync(path.join(SKILLS, d, 'scripts')).filter((x) => x.endsWith('.mjs')).map((x) => path.join(SKILLS, d, 'scripts', x)) : []);
   const broken = wrappers.filter((w) => {
@@ -33,7 +33,7 @@ import { OUT, ROOT, SKILL, SKILLS, check, exec, finish, lib, wrapper } from './l
     const target = src.match(/new URL\('(\w+\.mjs)', engine\)/)?.[1];
     return !target || !fs.existsSync(path.join(SKILL, 'scripts', target));
   });
-  check(`${wrappers.length} 个入口脚本都指向共享引擎里存在的脚本`, wrappers.length >= 12 && !broken.length, broken.join('\n'));
+  check(`${wrappers.length} 个入口脚本都指向共享引擎里存在的脚本`, wrappers.length >= 14 && !broken.length, broken.join('\n'));
   let r = exec(wrapper('knowledge-cards', 'cards'), ['--help']);
   check('入口脚本的用法提示用自己的名字（cards.mjs）', /node cards\.mjs/.test(r.out), r.out);
   r = exec(wrapper('article-fetch', 'fetch'), ['https://www.bilibili.com/video/BV1NprhBPEtR']);

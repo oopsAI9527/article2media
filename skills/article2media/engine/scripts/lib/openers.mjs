@@ -27,7 +27,7 @@ export function breakLines(title, n, per, punct = 1.5) { // punct: how much a br
   const forced = title.split('\n').map((x) => x.trim()).filter(Boolean);
   if (forced.length > 1 || n < 2 || emWidth(title) <= per) return forced;
   const segs = [];
-  for (const { segment, isWordLike } of words.segment(title)) if (!isWordLike && segs.length && !/[（《“「\s]/.test(segment)) segs[segs.length - 1] += segment; else segs.push(segment);
+  for (const { segment, isWordLike } of words.segment(title)) if (segs.length && (/^[（《“「]+$/.test(segs.at(-1)) || (!isWordLike && !/[（《“「\s]/.test(segment)))) segs[segs.length - 1] += segment; else segs.push(segment);
   const want = Math.min(n, Math.max(2, Math.ceil(emWidth(title) / per)));
   let best = null;
   const walk = (i, left, lines) => {

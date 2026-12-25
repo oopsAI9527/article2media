@@ -3,7 +3,7 @@ name: article-rewrite
 description: 改写（总结）：把一篇文章读透、重组成一份和风格无关的结构化改写稿 content.json——核心主张、分页分节、每节的判断式标题、要点、金句、两张图表（柱状、流程、对比、结构等 20 多种）和数据面板，可选执行清单、核对数字、AI 插画。改写稿交给长图出图；还可以另写一份以文字为主的 X 稿。Use when the user wants an article summarized / restructured / 提炼 / 改写 / 整理成要点 for visual content, wants a 总结 before 长图 or X 长图, or another article2media skill needs content.json. For 知识卡片 / 手写笔记 use knowledge-cards instead.
 argument-hint: <article.md|目录> [--pages N] [--lang zh|en] [--verify] [--illustrate] [--style 主题名]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "3.2.0"
+version: "3.3.0"
 ---
 
 # 改写（article-rewrite）

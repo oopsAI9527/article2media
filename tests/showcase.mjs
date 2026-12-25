@@ -4,6 +4,7 @@
 //   docs/x.jpg          X long image: split strips, and the text version in its five kinds
 //   docs/notes.jpg      the lecture-notes example, three pages
 //   docs/cards.jpg      the 16 structured card types, four in each of the four looks
+//   docs/posters.jpg    the 13 posters
 //   docs/openers.jpg    the 8 openers, each in another theme
 // docs/themes.jpg (the phone long image in 13 themes) comes from theme-sheet.mjs. All use panel() in sheet.mjs.
 //   node tests/showcase.mjs [输出目录]
@@ -46,6 +47,7 @@ await Promise.all([
   run('render.mjs', [long, '--theme', 'dusk', '--x', '--page', '1', '--out', at('split')]),
   ...Object.keys(LOOKS).map((l) => run('guide.mjs', [path.join(ROOT, 'skills', 'long-image', 'examples', 'guide'), '--look', l, '--only', '1', '--out', at('guide', l)])),
   openers(),
+  run('posters.mjs', [path.join(ROOT, 'skills', 'social-posters', 'examples', 'set-a'), '--out', at('posters')]),
   run('cards.mjs', [path.join(cards, '..', 'notes'), '--out', at('notes')]),
   ...CARD_LOOKS.map(([l], i) => run('cards.mjs', [cards, '--look', l, ...(l === 'print' ? ['--theme', 'dusk'] : []), '--only', nums(i).join(','), '--out', at(l)])),
   ...Object.keys(KINDS).map((k) => { fs.mkdirSync(at('xk', k), { recursive: true }); const c = JSON.parse(fs.readFileSync(long, 'utf8')); c.x.kind = k; fs.writeFileSync(at('xk', k, 'content.json'), JSON.stringify(c)); return run('render.mjs', [at('xk', k, 'content.json'), '--theme', 'editorial', '--x', 'text', '--out', at('xk', k, 'o')]); }),
@@ -61,5 +63,10 @@ await save('x.jpg', 'X 长图', '分屏版和文字版，按 X 的图片尺寸�
 ]);
 await save('notes.jpg', '知识卡片 · 课堂笔记', '手写、荧光笔、多色批注、手绘图', [{ cols: 3, ratio: 4 / 3, tiles: files('notes', /^card-\d+\.png$/).slice(0, 3).map((img) => ({ img })) }]);
 await save('cards.jpg', '知识卡片 · 结构卡', '16 种卡型，4 种外观', CARD_LOOKS.map(([l, name], i) => ({ name: `${name} ${l}`, cols: 4, ratio: 4 / 3, tiles: nums(i).map((n) => ({ img: at(l, `card-${String(n).padStart(2, '0')}.png`), t: TYPES[deck.cards[n - 1].type].zh })) })));
+const { TYPES: POSTERS } = await import('../skills/article2media/engine/scripts/lib/posters/schema.mjs');
+const sheet = JSON.parse(fs.readFileSync(path.join(ROOT, 'skills', 'social-posters', 'examples', 'set-a', 'posters.json'), 'utf8')).posters.map((p, i) => ({ img: at('posters', `poster-${String(i + 1).padStart(2, '0')}.png`), t: POSTERS[p.type][0], s: p.type }));
+// Rows by what the reader does with it; 5 + 4 + 4 keeps every tile large enough to read.
+const posterRow = (name, ks) => ({ name, cols: ks.length, ratio: 4 / 3, tiles: ks.map((k) => sheet.find((t) => t.s === k)) });
+await save('posters.jpg', '图文海报', '13 种，一张图讲完一件事', [posterRow('让人开口、让人记住你', ['tier', 'data', 'quiz', 'redline', 'frontpage']), posterRow('让人转给朋友', ['idea', 'receipt', 'life', 'dialogue']), posterRow('让人存下来', ['atlas', 'anatomy', 'metro', 'calendar'])]);
 await save('openers.jpg', '第一屏', '8 种开场，按内容的形状选', [{ cols: 8, ratio: 5 / 4, tiles: OPEN.map((o, i) => ({ img: at('op', String(i), 'o', 'card-00.png'), t: NAMES[o[3].kind] })) }]);
 process.exit(0);

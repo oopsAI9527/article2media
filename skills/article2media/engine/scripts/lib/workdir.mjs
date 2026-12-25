@@ -25,21 +25,22 @@ export const METRICS = [
   { key: 'follows', zh: '涨粉' },
 ];
 export const FORMS = {
-  'knowledge-cards': '知识卡片', long: '手机长图', 'long-x-split': 'X 分屏版', 'long-x': 'X 文字版', guide: '图解手册',
+  'knowledge-cards': '知识卡片', long: '手机长图', 'long-x-split': 'X 分屏版', 'long-x': 'X 文字版', guide: '图解手册', posters: '图文海报',
   // Made before 3.0. Kept so that old folders and publish.json records still read correctly.
   cards: '总结卡片', notes: '手写图解笔记', 'long-x-full': 'X 完整版', 'cards-original': '原文卡片', 'long-original': '原文长图',
   wechat: '公众号排版', video: '口播视频', whiteboard: '白板', comic: '漫画',
 };
 // Which forms a platform usually takes, most likely first (used to guess what a post was).
 const CARD_FORMS = ['knowledge-cards', 'notes', 'cards', 'cards-original'];
+const OWN_TEXT = ['knowledge-cards', 'guide', 'posters']; // drafts that carry their own caption and titles
 const STRIP_FORMS = ['long-x-split', 'long-x', 'long-x-full'];
 const PLATFORM_FORMS = {
-  xhs: CARD_FORMS,
-  wechat: ['long', 'guide', ...CARD_FORMS],
-  x: [...STRIP_FORMS, 'guide', ...CARD_FORMS, 'long', 'long-original'],
-  douyin: CARD_FORMS,
-  channels: CARD_FORMS,
-  weibo: ['long', 'guide', ...CARD_FORMS, 'long-original'],
+  xhs: [...CARD_FORMS, 'posters'],
+  wechat: ['long', 'guide', ...CARD_FORMS, 'posters'],
+  x: [...STRIP_FORMS, 'guide', ...CARD_FORMS, 'posters', 'long', 'long-original'],
+  douyin: [...CARD_FORMS, 'posters'],
+  channels: [...CARD_FORMS, 'posters'],
+  weibo: ['long', 'guide', ...CARD_FORMS, 'posters', 'long-original'],
   other: Object.keys(FORMS),
 };
 export const LIMITS = { xhsTitle: 20, xhsBody: 1000, xhsImages: 18, wechatTitle: 64, xImages: 20 };
@@ -75,7 +76,7 @@ function classify(dir, name) {
   const qaFile = files.includes('qa.json') ? 'qa.json' : files.includes('review.json') ? 'review.json' : null;
   const qa = qaFile ? readJson(path.join(dir, qaFile)) : null;
   const first = Array.isArray(qa) ? qa[0] : qa;
-  const guide = first?.form === 'guide', knowledge = first?.form === 'knowledge-cards' || guide; // their qa.json lists plain warnings and is written only when nothing failed
+  const guide = first?.form === 'guide', posters = first?.form === 'posters', knowledge = first?.form === 'knowledge-cards' || guide || posters; // their qa.json lists plain warnings and is written only when nothing failed
   const issues = (Array.isArray(qa) ? qa.flatMap((x) => x?.issues || []) : qa?.issues) || [];
   const cards = numbered(files, 'card');
   const pages = numbered(files, 'page');
@@ -93,6 +94,7 @@ function classify(dir, name) {
   };
   const prefix = (re) => base.replace(re, '') || null;
   if (strips.length) Object.assign(o, { form: files.includes('x.html') ? 'long-x' : /-x-split$/.test(base) ? 'long-x-split' : 'long-x-full', theme: o.theme || prefix(/-x(-full|-split)?$/), files: strips, cover: strips[0] });
+  else if (posters) { const f = numbered(files, 'poster'); Object.assign(o, { form: 'posters', ratio: '3:4', files: f, cover: f[0] || null }); }
   else if (cards.length) {
     const original = (qa && !Array.isArray(qa) && 'verify' in qa) || files.includes('ledger.json');
     Object.assign(o, { form: knowledge ? 'knowledge-cards' : original ? 'cards-original' : o.theme === 'notes' ? 'notes' : 'cards', theme: original ? prefix(/-?full.*$/) : o.theme || prefix(/-\d+x\d+.*$/), files: cards, cover: cards[0] });
@@ -147,15 +149,15 @@ export function xhsPost(content, output) {
   const lines = mdSection(cap, '正文').split('\n');
   const tagLine = lines.findLast?.((l) => /^#\S+(\s+#\S+)*$/.test(l.trim())) || '';
   const capBody = lines.filter((l) => l !== tagLine).join('\n').trim();
-  const x = ['notes', 'knowledge-cards', 'guide'].includes(output?.form) ? {} : content?.xhs || {}; // those carry their own text
+  const x = ['notes', ...OWN_TEXT].includes(output?.form) ? {} : content?.xhs || {}; // those carry their own text
   const tags = x.tags?.length ? x.tags.map((t) => '#' + String(t).replace(/^#/, '').replace(/\s+/g, '')) : tagLine.trim().split(/\s+/).filter(Boolean);
-  return { title: x.title || mdSection(cap, '标题').split('\n')[0] || '', body: x.caption?.trim() || capBody, tags, auto: !['knowledge-cards', 'guide'].includes(output?.form) && !x.caption };
+  return { title: x.title || mdSection(cap, '标题').split('\n')[0] || '', body: x.caption?.trim() || capBody, tags, auto: !OWN_TEXT.includes(output?.form) && !x.caption };
 }
 
 /** The title a post on this platform went out with, as far as the files tell. */
 export function titleFor(dir, content, platform, output) {
   const article = frontMatter(path.join(dir, 'article.md')).title || '';
-  if (platform === 'xhs' || ['knowledge-cards', 'guide'].includes(output?.form)) return xhsPost(content, output).title || plainTitle(content?.title) || article;
+  if (platform === 'xhs' || OWN_TEXT.includes(output?.form)) return xhsPost(content, output).title || plainTitle(content?.title) || article;
   return plainTitle(content?.title) || article;
 }
 
@@ -251,6 +253,7 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
   const outputs = scanOutputs(dir);
   const draft = readJson(path.join(dir, 'cards.json'));
   const manual = readJson(path.join(dir, 'guide.json'));
+  const posters = readJson(path.join(dir, 'posters.json'));
   const titles = { ...content?.publish?.titles, ...draft?.publish?.titles, ...(outputs.some((o) => o.form === 'guide') && !draft ? manual?.publish?.titles : {}) };
   const checks = [];
   const out = [];
@@ -271,8 +274,8 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
     if (others.length) out.push('### 备选版本', '', ...others.map((o) => `- ${o.name}（${o.count} 个文件）：${o.path}`), '');
     out.push('### 发布后', '', '把链接和数据告诉我，或自己记一笔：', '', '```bash', `node ${statsCmd} add "${dir}" --platform ${platform} --url <帖子链接> --views <阅读> --likes <点赞> --saves <收藏> --comments <评论> --shares <转发> --follows <涨粉>`, '```', '');
   };
-  const candidates = (platform, current, len, max) => {
-    const list = [...new Set([current, ...(titles[platform] || [])].map((s) => String(s || '').trim()).filter(Boolean))];
+  const candidates = (platform, current, len, max, own = titles[platform]) => {
+    const list = [...new Set([current, ...(own || [])].map((s) => String(s || '').trim()).filter(Boolean))];
     return list.map((s, i) => `${i + 1}. ${s}（${len(s)}${max ? ` / ${max}` : ''} 字${max ? (len(s) <= max ? ' ✓' : ' ✗') : ''}）${s === String(current || '').trim() ? '〔当前〕' : ''}`);
   };
   const uploads = (o) => [
@@ -280,23 +283,25 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
     ...(o.count > 6 ? [`1–${o.count}. ${o.files[0]} … ${o.files.at(-1)}（按文件名顺序）`] : o.files.map((f, i) => `${i + 1}. ${f}`)),
     '', ...(o.cover ? [`封面：${path.join(o.path, o.cover)}`, ''] : []),
   ];
-  const noAlternates = (platform, add) => { if (!(titles[platform] || []).length) add('warn', `没有备选标题：在 cards.json 或 content.json 写 publish.titles.${platform}（3 个不同角度的写法）`); };
+  const noAlternates = (platform, add, own = titles[platform], file = 'cards.json 或 content.json') => { if (!(own || []).length) add('warn', `没有备选标题：在 ${file} 写 publish.titles.${platform}（3 个不同角度的写法）`); };
 
-  // 小红书: fixed-ratio cards.
-  let pick = pickOutput(outputs.filter((o) => CARD_FORMS.includes(o.form)), { platform: 'xhs', content });
-  if (pick.output) {
+  // 小红书: fixed-ratio cards, and posters as a post of their own.
+  let pick;
+  for (const [forms, noun, file, own] of [[CARD_FORMS, '卡片', 'cards.json', titles.xhs], [['posters'], '海报', 'posters.json', posters?.publish?.titles?.xhs]]) {
+    pick = pickOutput(outputs.filter((o) => forms.includes(o.form)), { platform: 'xhs', content });
+    if (!pick.output) continue;
     const o = pick.output;
     const post = xhsPost(content, o);
-    section('xhs', `小红书（${o.name}，${o.count} 张 ${o.ratio || ''} 卡片）`, o, pick.others, ({ add, limit }) => {
-      if (post.title) limit('标题', cpLen(post.title), LIMITS.xhsTitle, '字符'); else add('error', '没有标题：在 cards.json 写 title');
+    section('xhs', `小红书（${o.name}，${o.count} 张 ${o.ratio || ''} ${noun}）`, o, pick.others, ({ add, limit }) => {
+      if (post.title) limit('标题', cpLen(post.title), LIMITS.xhsTitle, '字符'); else add('error', `没有标题：在 ${file} 写 title`);
       const withTags = cpLen(post.body) + (post.tags.length ? cpLen(post.tags.join(' ')) + 2 : 0);
       limit('正文', cpLen(post.body), LIMITS.xhsBody);
       if (cpLen(post.body) <= LIMITS.xhsBody && withTags > LIMITS.xhsBody) add('warn', `正文加上标签共 ${withTags} 字，超过 ${LIMITS.xhsBody}：标签也占正文字数，删几个标签或缩短正文`);
       limit('图片', o.count, LIMITS.xhsImages, '张');
       if (post.auto) add('warn', '正文是自动摘要：在 content.json 的 xhs.caption 里写一版');
-      noAlternates('xhs', add);
+      noAlternates('xhs', add, own, file === 'posters.json' ? file : undefined);
       return [
-        '### 标题候选', '', ...candidates('xhs', post.title, cpLen, LIMITS.xhsTitle), '',
+        '### 标题候选', '', ...candidates('xhs', post.title, cpLen, LIMITS.xhsTitle, own || []), '',
         '### 正文', '', '```text', post.body, '```', '',
         '### 标签', '', post.tags.join(' ') || '（没有标签）', '',
         ...uploads(o),
@@ -306,14 +311,15 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
 
   // X: strips and knowledge cards are two ways to post there; each gets its own section. A tall long image is offered
   // only when nothing else was made, flagged when it is over X's 4096 px cap.
-  const cardsX = pickOutput(outputs, { platform: 'x', form: 'knowledge-cards', content });
-  if (cardsX.output) {
-    const o = cardsX.output;
-    section('x', `X（${o.name}，${o.count} 张知识卡片）`, o, cardsX.others, ({ add }) => {
+  const cardsX = pickOutput(outputs, { platform: 'x', form: 'knowledge-cards', content }), postersX = pickOutput(outputs, { platform: 'x', form: 'posters', content });
+  for (const [pickX, noun, own, file] of [[cardsX, '知识卡片', titles.x], [postersX, '图文海报', posters?.publish?.titles?.x, 'posters.json']]) {
+    const o = pickX.output;
+    if (!o) continue;
+    section('x', `X（${o.name}，${o.count} 张${noun}）`, o, pickX.others, ({ add }) => {
       add(o.count <= LIMITS.xImages ? 'ok' : 'error', `图片 ${o.count} / ${LIMITS.xImages} 张`);
-      noAlternates('x', add);
+      noAlternates('x', add, own, file);
       const post = xhsPost(content, o);
-      return ['### 帖子文案候选', '', ...candidates('x', post.title, cpLen, 0), '', '### 推荐文字', '', '```text', post.body, '```', '', ...(fm.url ? ['原文链接（引用或放在回复里）：' + fm.url, ''] : []), ...uploads(o)];
+      return ['### 帖子文案候选', '', ...candidates('x', post.title, cpLen, 0, own || []), '', '### 推荐文字', '', '```text', post.body, '```', '', ...(fm.url ? ['原文链接（引用或放在回复里）：' + fm.url, ''] : []), ...uploads(o)];
     });
   }
   const guideX = pickOutput(outputs, { platform: 'x', form: 'guide', content });
@@ -327,7 +333,7 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
       return ['### 帖子文案候选', '', ...[...new Set([post.title, ...own])].map((s, i) => `${i + 1}. ${s}`), '', '### 推荐文字', '', '```text', post.body, '```', '', ...(fm.url ? ['原文链接（引用或放在回复里）：' + fm.url, ''] : []), ...uploads(o)];
     });
   }
-  const xForm = [...STRIP_FORMS, ...(cardsX.output || guideX.output ? [] : ['long', 'long-original'])].find((f) => outputs.some((o) => o.form === f));
+  const xForm = [...STRIP_FORMS, ...(cardsX.output || postersX.output || guideX.output ? [] : ['long', 'long-original'])].find((f) => outputs.some((o) => o.form === f));
   pick = xForm ? pickOutput(outputs, { platform: 'x', form: xForm, content }) : { output: null, others: [] };
   if (pick.output) {
     const o = pick.output;
@@ -362,12 +368,12 @@ export function buildPublishKit(dir, { schedule = {}, statsCmd = 'stats.mjs' } =
   const nWarn = checks.filter((c) => c.level === 'warn').length;
   const head = [
     '# 发布清单', '',
-    `- 标题：${plainTitle(content?.title || draft?.title || manual?.title) || fm.title || path.basename(dir)}`,
+    `- 标题：${plainTitle(content?.title || draft?.title || manual?.title || posters?.title) || fm.title || path.basename(dir)}`,
     `- 原文：${[fm.author, fm.platform, fm.date].filter(Boolean).join('，') || '—'}${fm.url ? `　${fm.url}` : ''}`,
     `- 工作目录：${dir}`,
     `- 发布检查：${nErr} 个错误，${nWarn} 个提示`, '',
     ...(pt.errors.length || pt.warnings.length ? ['## 备选标题（publish.titles）', '', ...pt.errors.map((e) => `- ✗ ${e}`), ...pt.warnings.map((w) => `- ⚠ ${w}`), ''] : []),
   ];
-  if (!platforms.length) head.push('还没有可发布的产物：先出知识卡片或长图。', '');
+  if (!platforms.length) head.push('还没有可发布的产物：先出知识卡片、图文海报或长图。', '');
   return { md: [...head, ...out].join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', checks, platforms, errors: nErr, warnings: nWarn };
 }
