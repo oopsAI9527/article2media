@@ -57,4 +57,5 @@ body:has(.m) { width: 540px; }
    one. Two or three loud panels in a long page tell a skimming reader where to stop. */
 .m .fig-card:has(.fx-quote, .fx-stats) { background: var(--op-g); color: var(--op-i); --ink: var(--op-i); --ink-strong: var(--op-i); --muted: var(--op-i); --acc: var(--op-a); --on-acc: var(--op-ai); --acc-text: var(--op-n, var(--op-a)); --rule: color-mix(in srgb, var(--op-i) 40%, transparent); }
 .m .pg-closing { background: var(--op-g); color: var(--op-i); border: 0; border-radius: var(--radius); padding: 30px 26px 32px; margin-top: 10px; font-size: 24px; font-weight: 700; line-height: 1.55; text-align: left; text-wrap: pretty; }
-.m .pg-closing b { color: var(--op-n, var(--op-a)); background: none; -webkit-text-fill-color: currentColor; text-shadow: none; }
+/* At this size the accent is not readable as text on the loud ground in half of the themes: it underlines instead. */
+.m .pg-closing b { color: inherit; background: none; -webkit-text-fill-color: currentColor; text-shadow: none; text-decoration: underline; text-decoration-color: var(--op-a); text-decoration-thickness: .14em; text-underline-offset: .22em; text-decoration-skip-ink: none; }

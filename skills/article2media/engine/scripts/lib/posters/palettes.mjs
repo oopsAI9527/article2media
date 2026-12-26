@@ -66,4 +66,10 @@ export const PALETTES = {
     salmon: { zh: '财经粉', bg: '#FFDCC5', ink: '#2A120B', box: '#8E1B2F', on: '#FFFFFF', card: '#FFF6EF', hot: '#8E1B2F' },
     white: { zh: '白底红框', bg: '#FFFFFF', ink: '#101010', box: '#E0151E', on: '#FFFFFF', card: '#FFFFFF', hot: '#C20D16' },
   },
+  // Colours of the photo poster come out of the picture; a palette only says how.
+  photo: {
+    tint: { zh: '跟着底图的深浅字', tone: 'tint' },
+    pure: { zh: '纯白或纯黑', tone: 'pure' },
+    hot: { zh: '大字取底图里的第二种颜色', tone: 'hot' },
+  },
 };

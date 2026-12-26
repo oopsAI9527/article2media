@@ -1,4 +1,4 @@
-// posters.json: the 13 poster types, what each needs, and the checks against the article.
+// posters.json: the 14 poster types, what each needs, and the checks against the article.
 import fs from 'node:fs';
 import path from 'node:path';
 import { unsourcedNumbers, verbatimKey } from '../source-check.mjs';
@@ -6,6 +6,7 @@ import { validatePublishTitles } from '../workdir.mjs';
 import { ICONS } from '../guide/icons.mjs';
 import { CHARACTERS, IDEAS, PARTS } from './figures.mjs';
 import { PALETTES } from './palettes.mjs';
+import { canDown, LEADS, leadsOf, PHOTO_EXT } from './photo.mjs';
 import { redlineOriginal, redlineParts, redlineResult } from './layout.mjs';
 
 // key: [name, when to use it, what the reader does with it, fields]
@@ -23,7 +24,10 @@ export const TYPES = {
   metro: ['路线图', '几条线并行推进，中间会合', '让人照着走', 'title, stops[]{name, at[列, 行], text?, big?}, lines[1–4]{name, stops[站名]}'],
   calendar: ['年历', '跟日期绑在一起的安排：全年一张，或一个月每天一件事', '让人设成壁纸', '全年：year, off[]{name, from, to?}, work?[]；单月：year, month, title, days[], hot?[]'],
   frontpage: ['头版', '每周、每月、年终的固定栏目，几条消息一起发', '让人记住这个栏目', 'paper, date, issue?, title, art{kind: cards / number / image, caption}, stories[2–3]{title, text}, source'],
+  photo: ['照片海报', '新品、活动、封面：有一张好照片，或能生成一张无字底图', '让人停下来看，记住一个名字、一个日期或一句话', 'title, src, keep[1–8]{name, points 或 box}, line?, number?{value, label?, pre?, unit?, after?}, facts?[≤ 3], brand?, tag?, lead?（title / number / line）, dir?（down 竖排 / across 横排）, face?（serif / sans）, focus?, field?, prompt?'],
 };
+/** A picture inside the work directory, or ''. */
+export const pictureIn = (dir, src) => { const base = path.resolve(dir || '.'), f = str(src) ? path.resolve(base, src) : '', rel = f && path.relative(base, f); return f && rel && !rel.startsWith('..') && !path.isAbsolute(rel) && PHOTO_EXT.test(f) ? f : ''; };
 const str = (v) => typeof v === 'string' && v.trim().length > 0;
 const len = (s) => [...String(s ?? '').replace(/\s/g, '')].length;
 const DATE = /^\d{4}-\d{2}-\d{2}$/, real = (s) => DATE.test(s) && !Number.isNaN(Date.parse(s)) && new Date(Date.parse(s)).toISOString().startsWith(s);
@@ -165,17 +169,34 @@ export function validatePosters(d, { source, dir } = {}) {
         const a = c.art || {};
         if (a.kind === 'cards') list('art.cards', 3, 8).forEach((q, j) => { need(q, ['name'], `art.cards[${j}].`); if (!(q?.value > 0)) err(`art.cards[${j}].value 应为大于 0 的数字`); max(q?.name, 5, `art.cards[${j}].name`); });
         else if (a.kind === 'number') { if (!str(String(a.value ?? ''))) err('缺少 art.value'); max(String(a.value ?? ''), 8, 'art.value'); }
-        else if (a.kind === 'image') { const f = str(a.src) ? path.resolve(dir || '.', a.src) : ''; if (!f || !path.relative(path.resolve(dir || '.'), f) || path.relative(path.resolve(dir || '.'), f).startsWith('..') || !/\.(png|jpe?g|webp)$/i.test(f) || !fs.existsSync(f)) err(`art.src 找不到：${a.src}（要用工作目录内的 png / jpg / webp）`); }
+        else if (a.kind === 'image') { const f = pictureIn(dir, a.src); if (!f || !fs.existsSync(f)) err(`art.src 找不到：${a.src}（要用工作目录内的 png / jpg / webp）`); }
         else err('art.kind 应为 cards / number / image');
         max(a.caption, 34, 'art.caption');
         if (!str(c.source)) warn('没写 source。头版的消息要能查到出处');
         break;
       }
+      case 'photo': {
+        const f = pictureIn(dir, c.src), pt = (q) => Array.isArray(q) && q.length === 2 && q.every((v) => typeof v === 'number' && v >= 0 && v <= 100);
+        if (!f) err('src 要写工作目录内的 png / jpg / webp'); else if (!fs.existsSync(f)) err(`src 找不到：${c.src}${str(c.prompt) ? '。已写 prompt，先用 --paint 生成底图' : '。放一张照片，或写 prompt 再用 --paint 生成'}`);
+        list('keep', 1, 8, 'keep（不能挡的地方）').forEach((q, j) => {
+          need(q, ['name'], `keep[${j}].`);
+          if (q?.points !== undefined ? !(Array.isArray(q.points) && q.points.length >= 3 && q.points.every(pt)) : !(Array.isArray(q?.box) && q.box.length === 4 && q.box.every((v) => typeof v === 'number' && v >= 0 && v <= 100) && q.box[0] < q.box[2] && q.box[1] < q.box[3])) err(`keep[${j}] 写 points: [[x, y], …]（3 点以上）或 box: [左, 上, 右, 下]，都是占整张底图的百分比 0–100，用 --grid 看坐标`);
+        });
+        max(c.title, 12, 'title'); max(c.line, 22, 'line'); max(c.brand, 12, 'brand'); max(c.tag, 10, 'tag');
+        if (c.number !== undefined) { if (!str(String(c.number?.value ?? ''))) err('缺少 number.value'); for (const [k, n] of [['value', 7], ['label', 6], ['pre', 2], ['unit', 4], ['after', 6]]) max(String(c.number?.[k] ?? ''), n, `number.${k}`); }
+        if (c.facts !== undefined) list('facts', 0, 3).forEach((s, j) => { if (!str(s)) err(`facts[${j}] 应为文字`); max(s, 16, `facts[${j}]`); });
+        if (c.lead !== undefined && !Object.hasOwn(LEADS, c.lead)) err(`lead 应为 ${Object.keys(LEADS).join(' / ')}`); else if (c.lead && !leadsOf(c).includes(c.lead)) err(`lead 是 ${c.lead}，但没写 ${c.lead}`);
+        if (c.dir !== undefined && !['down', 'across'].includes(c.dir)) err('dir 应为 down 或 across'); else if (c.dir === 'down' && !canDown(c.title)) err('竖排的 title 要 2–7 个汉字，不带标点、数字和英文');
+        if (c.face !== undefined && !['serif', 'sans'].includes(c.face)) err('face 应为 serif 或 sans');
+        if (c.focus !== undefined && !pt(c.focus)) err('focus 写 [x, y]，0–100');
+        if (c.field !== undefined && !/^#[0-9a-f]{6}$/i.test(c.field)) err('field 写 6 位颜色，例如 "#1037E8"');
+        break;
+      }
     }
     if (source && !errors.some((e) => e.startsWith(at))) {
       // Numbers typed as numbers count too; dates of a calendar and grid positions do not.
-      const say = structuredClone(c); for (const k of ['excerpt', 'derived', 'type', 'palette', 'off', 'work', 'year', 'month', 'axis', 'stops', 'lines']) if (c.type !== 'dialogue' || k !== 'lines') delete say[k];
-      const flat = []; (function walk(v, k) { if (typeof v === 'number') { if (k === 'value' || k === 'year') flat.push(String(v)); } else if (typeof v === 'string') { if (!['figure', 'shape', 'icon', 'src', 'd', 'kind', 'source'].includes(k)) flat.push(v); } else if (v && typeof v === 'object') for (const [q, w] of Object.entries(v)) walk(w, Array.isArray(v) ? k : q); })(say, '');
+      const say = structuredClone(c); for (const k of ['excerpt', 'derived', 'type', 'palette', 'keep', 'focus', 'off', 'work', 'year', 'month', 'axis', 'stops', 'lines']) if (c.type !== 'dialogue' || k !== 'lines') delete say[k];
+      const flat = []; (function walk(v, k) { if (typeof v === 'number') { if (k === 'value' || k === 'year') flat.push(String(v)); } else if (typeof v === 'string') { if (!['figure', 'shape', 'icon', 'src', 'd', 'kind', 'source', 'prompt', 'field'].includes(k)) flat.push(v); } else if (v && typeof v === 'object') for (const [q, w] of Object.entries(v)) walk(w, Array.isArray(v) ? k : q); })(say, '');
       if (c.type === 'metro') for (const s of c.stops) flat.push(s.name, s.text || '');
       const own = [].concat(c.derived || []).join(' ').replace(/[,，]/g, '');
       const miss = unsourcedNumbers({ t: flat }, source.text).map((n) => n.value).filter((n) => !own.includes(n.replace(/[,，]/g, '')));

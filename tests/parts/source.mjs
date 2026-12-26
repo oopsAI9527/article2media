@@ -26,6 +26,10 @@ import { EXDIR, OUT, ROOT, SKILL, check, exec, finish, lib, run, wrapper } from 
   const six = Array.from({ length: 7 }, (_, i) => sec({ heading: `第 ${i} 节` }));
   const vw = validate({ title: 't', pages: [{ sections: six }] }).warnings.join('\n');
   check('深度提示：数据面板偏少会提示', /数据面板/.test(vw), vw);
+  const one = { title: 't', pages: [{ sections: [sec({ figures: [{ type: 'quote', text: 'x' }] })] }] }, asks = (o) => /只有 1 张图/.test(validate(one, o).warnings.join('\n'));
+  check('配图提示：短文章每节一张图不提示，长文章照样提示',
+    S.isShort(art) && S.isShort('word '.repeat(700)) && !S.isShort('word '.repeat(900)) && S.isShort('字'.repeat(1400)) && !S.isShort('字'.repeat(1600)) && !asks({ short: true }) && asks({}));
+  check('英文普通词：开场的图标名不算正文', S.stray({ title: '这一周的六件事', opener: { cards: [{ t: '暂停', icon: 'warn' }, { t: '价格', icon: 'coin' }], mark: 'megaphone' } }, 'English article').length === 0);
   // eval-score runs on a finished work directory and reports a total.
   const wd = path.join(OUT, 'evalscore');
   fs.mkdirSync(wd, { recursive: true });

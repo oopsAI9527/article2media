@@ -1,9 +1,9 @@
 ---
 name: social-posters
-description: 图文海报：从文章或逐字稿里挑出最能让人开口、转发或收藏的那件事，做成一张 3:4 海报（1080×1440），一张图只讲一件事。13 种，每种有自己的版式和 3 套配色：锐评榜（从夯到拉）、数据故事、对号入座（你是哪种人）、改稿现场、一图一理、账单、人物志、对话实录、图鉴、拆解图、路线图、年历、头版。原话、摘录和数字逐条和原文核对，附总览图、发帖文案和图片描述。Use when the user wants 图文海报, 海报, 锐评榜, 排行榜, 从夯到拉, tier list, 数据图, 测试图, 你是哪种人, 四象限人格, 改稿对比, 金句图, 观点图, 小票, 账单图, 人物介绍图, 对话图, 图鉴, 拆解图, 地铁图, 路线图, 日历, 放假安排图, 报纸头版 for X or 小红书 from an article, URL, transcript or an existing posters.json; also to re-render posters in another palette (换配色).
+description: 图文海报：从文章或逐字稿里挑出最能让人开口、转发或收藏的那件事，做成一张 3:4 海报（1080×1440），一张图只讲一件事。14 种，每种有自己的版式和 3 套配色：锐评榜（从夯到拉）、数据故事、对号入座（你是哪种人）、改稿现场、一图一理、账单、人物志、对话实录、图鉴、拆解图、路线图、年历、头版、照片海报（把字排进照片）。原话、摘录和数字逐条和原文核对，附总览图、发帖文案和图片描述。Use when the user wants 图文海报, 海报, 锐评榜, 排行榜, 从夯到拉, tier list, 数据图, 测试图, 你是哪种人, 四象限人格, 改稿对比, 金句图, 观点图, 小票, 账单图, 人物介绍图, 对话图, 图鉴, 拆解图, 地铁图, 路线图, 日历, 放假安排图, 报纸头版, 照片海报, 新品海报, 活动海报, 封面图 for X or 小红书 from an article, URL, transcript or an existing posters.json; also to re-render posters in another palette (换配色).
 argument-hint: <article.md|posters.json|目录> [类型] [--palette 配色] [--only 1,3] [--out 目录]
 allowed-tools: Bash(node ${CLAUDE_SKILL_DIR}/scripts/*)
-version: "3.3.1"
+version: "3.4.0"
 ---
 
 # 图文海报（social-posters）
@@ -37,6 +37,7 @@ version: "3.3.1"
 | 看懂一样东西 | `anatomy` 拆解图 | 4–8 层或零件 |
 | 照着走 | `metro` 路线图 | 两三条并行、中间会合的线 |
 | 设成壁纸 | `calendar` 年历 | 一年的放假安排，或一个月每天一件事 |
+| 停下来看，记住一个名字、日期或一句话 | `photo` 照片海报 | 一件新品、一场活动或一个主题，和一张照片（没有就生成无字底图） |
 | 记住你这个栏目 | `frontpage` 头版 | 同一周期里的 3–4 条消息 |
 
 - 类型跟着内容走，不要为了用某一种去凑内容。原文里没有原话，就不做对话实录；没有数，就不做数据故事。
@@ -44,14 +45,23 @@ version: "3.3.1"
 - 锐评榜和对号入座说的是东西和习惯，不评价具体的人，也不拿外貌、地域、性别、疾病开玩笑。
 
 ## 2. 写 posters.json
-写到 `article.md` 旁边。字段、字数和每种的写法见 `references/posters-schema.md`。两组完整示例（各含 13 种）：`examples/set-a/posters.json`、`examples/set-b/posters.json`。
+写到 `article.md` 旁边。字段、字数和每种的写法见 `references/posters-schema.md`。两组完整示例（各含 14 种）：`examples/set-a/posters.json`、`examples/set-b/posters.json`。
 ```bash
 node ${CLAUDE_SKILL_DIR}/scripts/posters.mjs <目录> --check     # 只检查内容，不出图
-node ${CLAUDE_SKILL_DIR}/scripts/posters.mjs --types            # 13 种类型和字段
+node ${CLAUDE_SKILL_DIR}/scripts/posters.mjs --types            # 14 种类型和字段
 node ${CLAUDE_SKILL_DIR}/scripts/posters.mjs --figures          # 角色、图形、零件和图标的名字
 node ${CLAUDE_SKILL_DIR}/scripts/posters.mjs --palettes         # 每种类型的 3 套配色
 ```
 ✗ 必须修完；⚠ 逐条处理，确实不适用的才保留，交付时说明。
+
+### 照片海报：先看图，再排字
+顺序和别的类型不一样。先想清楚**这张图里哪一处最舍不得挡**，字放哪儿、放多大都由它定。
+1. **底图**：用用户的照片，放进工作目录，写 `src`。没有照片就写 `prompt`（英文，说清主体放哪边、哪一块留空），再生成：
+   `node ${CLAUDE_SKILL_DIR}/scripts/posters.mjs <目录> --paint`
+   这会用用户的图像服务额度，先告诉用户。真实在卖的商品用实拍照片；底图是生成的，在 `note` 里写明。
+2. **看坐标**：`… posters.mjs <目录> --grid`，用 Read 打开 `posters/grid-NN.jpg`，照着网格把主体写进 `keep`。人和动物脸朝向的空处、物体指向的空处也圈进去。改完再跑一次，看红框贴不贴。
+3. **出三版**：`… posters.mjs <目录> --versions`，用 Read 打开 `posters/versions/versions-NN.jpg`。三版分别让名字、数字、一句话最大。
+4. **选一版**：问自己这张图挂在哪儿、读者有几秒。品名大像招牌，价格大像招呼路人，日期大像展览。放大图看有没有撞，缩略图看还读不读得出。把选中的写进 `lead`，告诉用户选了哪版、为什么，并附上对照图。
 
 ## 3. 出图
 ```bash

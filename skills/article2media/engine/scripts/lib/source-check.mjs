@@ -61,7 +61,7 @@ function sourceNumbers(text) {
 }
 
 // Text fields that carry content (not ids, styles, links or the source credit).
-const SKIP = new Set(['src', 'url', 'theme', 'style', 'type', 'mode', 'kind', 'fit', 'aspect', 'lang', 'date', 'handle', 'source', 'footnote', 'brand', 'issue', 'illustration', 'highlight', 'cols', 'leaves', 'index', 'max', 'reverse', 'direction', 'voice']);
+const SKIP = new Set(['src', 'url', 'theme', 'style', 'type', 'mode', 'kind', 'fit', 'aspect', 'lang', 'date', 'handle', 'source', 'footnote', 'brand', 'issue', 'illustration', 'highlight', 'cols', 'leaves', 'index', 'max', 'reverse', 'direction', 'voice', 'icon', 'mark']);
 function* texts(o, where = '') {
   if (typeof o === 'string') { yield [where, o]; return; }
   if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) yield* texts(o[i], `${where}[${i}]`); return; }
@@ -116,6 +116,12 @@ export function unsourcedNumbers(c, text) {
 
 /** Pictures in the article body (not avatars or emoji). */
 export const sourceImages = (text) => [...text.matchAll(/!\[[^\]]*\]\((https?:[^)\s]+|[^)\s]+\.(?:png|jpe?g|webp|gif))\)/gi)].map((m) => m[1]).filter((u) => !/profile_images|emoji|avatar/i.test(u));
+
+/** A short piece (under about 800 English words or 1,500 characters) has no second figure to give each section. */
+export const isShort = (text) => {
+  const t = text.replace(/!\[[^\]]*\]\([^)]*\)|https?:\/\/\S+/g, ' ');
+  return (t.match(/[\u4e00-\u9fff]/g) || []).length + (t.match(/[A-Za-z][A-Za-z'’-]*/g) || []).length * 1.9 < 1500;
+};
 
 // First person in a headline: 我 / 我们 / 我的 outside quotation marks.
 const firstPerson = (s) => /我/.test(plain(s).replace(/「[^」]*」|“[^”]*”|"[^"]*"|『[^』]*』/g, ''));

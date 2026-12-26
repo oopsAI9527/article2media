@@ -1,10 +1,11 @@
-// The 13 posters, each 1080 × 1440 with a layout of its own. A function takes the poster's data and palette and
-// returns the inside of the poster; styles are inline because no two types share any. settle() runs in the page:
+// The 14 posters, each 1080 × 1440 with a layout of its own. A function takes the poster's data and palette and
+// returns the inside of the poster; styles are inline because no two types share any (the photo poster is placed in the page, see photo.mjs). settle() runs in the page:
 // it shrinks text marked data-fit to its box, hangs the margin notes, fits the specimens, and reports what is wrong.
 import { breakLines, emWidth } from '../openers.mjs';
 import { ICONS } from '../guide/icons.mjs';
 import { character, IDEAS, part } from './figures.mjs';
 import { PALETTES } from './palettes.mjs';
+import { photoFonts, photoSpec } from './photo.mjs';
 import { placeLabels } from './place.mjs';
 
 export const SIZE = { w: 1080, h: 1440 };
@@ -278,6 +279,12 @@ ${h1(t, { lh: 1.08 }, 'font-weight: 900; letter-spacing: -.027em')}
 <div style="height: 400px; flex: 0 0 auto; background: ${p.box}; position: relative; overflow: hidden">${art}</div>
 <div style="display: grid; grid-template-columns: repeat(${n}, minmax(0, 1fr)); gap: 36px; border-top: 3px solid ${p.ink}; padding-top: 26px">${d.stories.map((s) => { const h = head(s.title, { w: cw, h: 116, max: n === 2 ? 52 : 45, n: 2, lh: 1.25 }); return `<div style="display: flex; flex-direction: column; gap: 14px"><h2 style="font-size: ${h.s}px; font-weight: 900; line-height: 1.25; white-space: nowrap">${h.html}</h2><p style="font-size: 28px; line-height: 1.6">${esc(s.text)}</p></div>`; }).join('')}</div>
 ${f ? `<p style="font-size: 24px; line-height: 1.4; border-top: 2px solid ${p.ink}; padding-top: 14px">${f}</p>` : ''}`, attr: 'data-column' };
+  },
+
+  // Words set into a picture: only the picture and the fonts are here, placePhotos() does the rest in the page.
+  photo(d, p, x) {
+    const s = photoSpec(d, p, x);
+    return { root: 'overflow: hidden', body: `<img alt="" src="${esc(s.src)}">${photoFonts(s)}` };
   },
 };
 

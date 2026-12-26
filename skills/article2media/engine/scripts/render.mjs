@@ -16,7 +16,7 @@ import { spawnSync } from 'node:child_process';
 import { validate } from './lib/validate.mjs';
 import { buildPage, buildX, X_KINDS } from './lib/layout-long.mjs';
 import { loadBrand, resolveBrand, brandCss } from './lib/brand.mjs';
-import { findSource, sourceChecks, xVerbatimChecks } from './lib/source-check.mjs';
+import { findSource, isShort, sourceChecks, xVerbatimChecks } from './lib/source-check.mjs';
 import { resolveIllustrations, resolveImageFigures } from './lib/illustrations.mjs';
 import { qaInPage } from './lib/qa.mjs';
 import { lookIssues, measureLook } from './lib/aesthetics.mjs';
@@ -110,7 +110,7 @@ const brand = resolveBrand({ ...loadBrand({ file: opt.brand, dir: path.dirname(c
 // X versions (why and how: lib/x-strips.mjs). xPage: every phone page cut into strips. xText: the X draft as one column.
 const xPage = opt.x, xText = opt['x-text'];
 const source = findSource(path.dirname(contentPath));
-const { errors, warnings, info } = validate(content, { x: xText });
+const { errors, warnings, info } = validate(content, { x: xText, short: !!source && isShort(source.text) });
 // Compared with the article it was written from (article.md next to content.json): numbers, voice, pictures.
 if (source && (Array.isArray(content?.pages) || xText)) warnings.push(...sourceChecks(content, source.text, { brand, xOnly: !Array.isArray(content.pages) }));
 // The X draft's excerpts are marked 原文: each must be in the article as written (cuts only).

@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIB = path.join(ROOT, 'skills', 'article2media', 'engine', 'scripts', 'lib');
 const { validate } = await import(pathToFileURL(path.join(LIB, 'validate.mjs')).href);
-const { sourceChecks, sourceImages, coverage } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);
+const { isShort, sourceChecks, sourceImages, coverage } = await import(pathToFileURL(path.join(LIB, 'source-check.mjs')).href);
 const { plain } = await import(pathToFileURL(path.join(LIB, 'markup.mjs')).href);
 
 const args = process.argv.slice(2);
@@ -44,7 +44,7 @@ function score(dir) {
   const layoutWarn = issues.filter((i) => i.level !== 'error').length;
   const nPages = pageDirs.length ? fs.readdirSync(path.join(dir, pageDirs[0])).filter((f) => /^page-\d+\.png$/.test(f)).length : 0;
 
-  const v = validate(c);
+  const v = validate(c, { short: isShort(art) });
   const src = sourceChecks(c, art, {});
   const warns = [...v.warnings, ...src];
   if (!qaRaw) out.notes.push('没有出长图');
@@ -67,7 +67,7 @@ function score(dir) {
   const imgs = sourceImages(art).length;
   const usedImg = std.some((s) => (s.figures || []).some((f) => f?.type === 'image'));
   const checklist = (c.pages || []).some((p) => (p.sections || []).some((s) => s.kind === 'checklist'));
-  const depth = [clamp(panels / wantPanels), clamp(figAvg / 2), imgs >= 2 ? (usedImg ? 1 : 0) : 1, checklist ? 1 : 0];
+  const depth = [clamp(panels / wantPanels), clamp(figAvg / (isShort(art) ? 1 : 2)), imgs >= 2 ? (usedImg ? 1 : 0) : 1, checklist ? 1 : 0];
   const C = 25 * depth.reduce((a, b) => a + b, 0) / depth.length;
 
   // D. 覆盖 (20): how much of the article's specifics made it in — the numbers it states and the names it repeats

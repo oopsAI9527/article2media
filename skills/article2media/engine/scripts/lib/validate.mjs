@@ -24,7 +24,7 @@ const LIMITS = {
   stageItem: 34,
 };
 
-export function validate(c, { x = false } = {}) {
+export function validate(c, { x = false, short = false } = {}) {
   const errors = [];
   const warnings = [];
   const err = (p, m) => errors.push(`${p}: ${m}`);
@@ -250,7 +250,7 @@ export function validate(c, { x = false } = {}) {
     warn('panels', `${std.length} 节只有 ${nPanels} 个数据面板，建议至少 ${wantPanels} 个（每两节一个）：把原文里的对照、清单、原话、一组数字、具体做法放进 panel（table / cards / quote），标题写成「内容 · 出处」`);
   }
   std.forEach((s) => {
-    if ((s.figures || []).length === 1) warn(`「${plain(s.heading).replace(/\n/g, '')}」`, '只有 1 张图：每节两张图互补，一张讲结构或数据，一张讲观点或对比');
+    if (!short && (s.figures || []).length === 1) warn(`「${plain(s.heading).replace(/\n/g, '')}」`, '只有 1 张图：每节两张图互补，一张讲结构或数据，一张讲观点或对比');
   });
 
   // Thin text: a reader takes away the method only if the card says how, not just what.
